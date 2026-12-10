@@ -9,10 +9,10 @@ All numbers below were measured in the final clean end-to-end run (`scripts/run_
 |---|---|
 | Repo | https://github.com/Sinchana-gowda10/support-incident-triage-lab (public, 17 topics) |
 | Release | https://github.com/Sinchana-gowda10/support-incident-triage-lab/releases/tag/v1.0.0 |
-| Commits on main | 17 (including this report) |
+| Commits on main | 18 (17 at tag v1.0.0, plus this wording fix) |
 | Contributors API | `["Sinchana-gowda10"]` (only contributor) |
 | Attribution check | `git log --format="%an <%ae>%n%b"`: 0 matches for Co-Authored / Claude / anthropic; single author `Sinchana H M <sinchanagowda2016@gmail.com>`; 0 matches in commit subjects and tracked files |
-| Secret scan (files + full history) | 0 `AKIA...` key ids, 0 `PRIVATE KEY` blocks, no key/pem/env/db files tracked. Only `aws_secret_access_key` matches: the env-var name set to the dummy value `testing` (moto convention) in `triage_lab/config.py` and `tests/conftest.py` - not a credential |
+| Secret scan (files + full history) | 0 AWS access-key ids (AKIA prefix), 0 private-key blocks, no key/pem/env/db files tracked. Only `aws_secret_access_key` matches: the env-var name set to the dummy value `testing` (moto convention) in `triage_lab/config.py` and `tests/conftest.py` - not a credential |
 
 ## Tech stack and environment
 | Component | Version / outcome |
