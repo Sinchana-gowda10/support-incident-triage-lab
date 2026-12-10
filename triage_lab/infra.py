@@ -33,17 +33,23 @@ def ensure_tables() -> None:
             AttributeDefinitions=[
                 {"AttributeName": "record_id", "AttributeType": "S"},
                 {"AttributeName": "firm_id", "AttributeType": "S"},
-                {"AttributeName": "employee_id", "AttributeType": "S"},
+                {"AttributeName": "firm_employee", "AttributeType": "S"},
+                {"AttributeName": "start_date", "AttributeType": "S"},
             ],
             GlobalSecondaryIndexes=[
-                {
+                {   # tenant-scoped lookup: partition key is firm_id + employee_id ("ALD#E00003")
                     "IndexName": config.TRAVEL_GSI,
                     "KeySchema": [
-                        {"AttributeName": "firm_id", "KeyType": "HASH"},
-                        {"AttributeName": "employee_id", "KeyType": "RANGE"},
+                        {"AttributeName": "firm_employee", "KeyType": "HASH"},
+                        {"AttributeName": "start_date", "KeyType": "RANGE"},
                     ],
                     "Projection": {"ProjectionType": "ALL"},
-                }
+                },
+                {   # firm-level report
+                    "IndexName": config.FIRM_GSI,
+                    "KeySchema": [{"AttributeName": "firm_id", "KeyType": "HASH"}],
+                    "Projection": {"ProjectionType": "ALL"},
+                },
             ],
             BillingMode="PAY_PER_REQUEST",
         )

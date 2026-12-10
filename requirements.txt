@@ -10,6 +10,6 @@ paramiko==5.1.0
 sftpserver==0.3
 duckdb==2.0.1
 pgserver==0.1.4
-psycopg[binary]==3.3.10
+psycopg==3.3.10
 pytest==9.2.0
 playwright==1.65.3

@@ -177,6 +177,7 @@ def create_travel(body: TravelIn, request: Request, p: auth.Principal = Depends(
         "record_id": repository.natural_key_id(body.employee_id, country, start.isoformat(), end.isoformat()),
         "firm_id": p.firm_id,
         "employee_id": body.employee_id,
+        "firm_employee": repository.firm_employee_key(p.firm_id, body.employee_id),
         "country": country,
         "start_date": start.isoformat(),
         "end_date": end.isoformat(),

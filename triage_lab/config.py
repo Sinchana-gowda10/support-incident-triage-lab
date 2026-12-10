@@ -24,7 +24,8 @@ LOCAL_AWS_DEFAULTS = {
 EMPLOYEES_TABLE = os.environ.get("EMPLOYEES_TABLE", "triage-lab-employees")
 TRAVEL_TABLE = os.environ.get("TRAVEL_TABLE", "triage-lab-travel")
 FILE_REGISTRY_TABLE = os.environ.get("FILE_REGISTRY_TABLE", "triage-lab-file-registry")
-TRAVEL_GSI = "firm-employee-index"
+TRAVEL_GSI = "firm-employee-index"   # HASH firm_employee ("ALD#E00003"), RANGE start_date
+FIRM_GSI = "firm-index"              # HASH firm_id (firm-level reports)
 BUCKET = os.environ.get("DATA_BUCKET", "triage-lab-data")
 LOG_GROUP = os.environ.get("LOG_GROUP", "/triage-lab/api")
 

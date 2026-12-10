@@ -15,6 +15,10 @@ def natural_key_id(employee_id: str, country: str, start: str, end: str) -> str:
     return "TR-" + hashlib.sha1(raw).hexdigest()[:20]
 
 
+def firm_employee_key(firm_id: str, employee_id: str) -> str:
+    return f"{firm_id}#{employee_id}"
+
+
 def get_employee(employee_id: str) -> dict | None:
     return aws.table(config.EMPLOYEES_TABLE).get_item(Key={"employee_id": employee_id}).get("Item")
 
@@ -22,7 +26,8 @@ def get_employee(employee_id: str) -> dict | None:
 def travel_for_employee(firm_id: str, employee_id: str, stats: dict | None = None) -> list[dict]:
     """Fetch an employee's travel records.
 
-    Fixed path: Query on the firm_id + employee_id GSI (reads only matching items).
+    Fixed path: Query on the tenant-scoped GSI (partition key firm_id#employee_id),
+    which reads only that employee's items.
     INC-006 fault: full-table Scan with a filter expression (reads every item).
     """
     table = aws.table(config.TRAVEL_TABLE)
@@ -37,7 +42,7 @@ def travel_for_employee(firm_id: str, employee_id: str, stats: dict | None = Non
         op = "Query"
         kwargs = {
             "IndexName": config.TRAVEL_GSI,
-            "KeyConditionExpression": Key("firm_id").eq(firm_id) & Key("employee_id").eq(employee_id),
+            "KeyConditionExpression": Key("firm_employee").eq(firm_employee_key(firm_id, employee_id)),
         }
         call = table.query
     while True:
@@ -56,7 +61,7 @@ def travel_for_firm(firm_id: str | None) -> list[dict]:
     table = aws.table(config.TRAVEL_TABLE)
     items: list[dict] = []
     if firm_id:
-        kwargs = {"IndexName": config.TRAVEL_GSI, "KeyConditionExpression": Key("firm_id").eq(firm_id)}
+        kwargs = {"IndexName": config.FIRM_GSI, "KeyConditionExpression": Key("firm_id").eq(firm_id)}
         call = table.query
     else:  # only reachable through the INC-005 fault (no tenant filter at all)
         kwargs = {}
