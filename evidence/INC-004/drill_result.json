@@ -1,0 +1,51 @@
+{
+  "incident": "INC-004",
+  "detected_via": "Playwright (headless Chromium) console + network capture",
+  "before": {
+    "page_errors": [
+      "Cannot read properties of null (reading 'addEventListener')"
+    ],
+    "console": [],
+    "travel_posts": [],
+    "submit_status": ""
+  },
+  "after": {
+    "page_errors": [],
+    "console": [],
+    "travel_posts": [
+      {
+        "url": "http://127.0.0.1:8100/travel",
+        "status": 201
+      }
+    ],
+    "submit_status": "Saved TR-e0673f593ab616f30856 (IN 2026-12-23 to 2026-12-24)"
+  },
+  "validation_passed": true,
+  "timeline": [
+    {
+      "step": "fault_enabled",
+      "at": "2026-12-10T12:09:24Z",
+      "t_plus_s": 0.0,
+      "note": "deploy UI build with wrong element id (INJECT_FAULTS=INC-004)"
+    },
+    {
+      "step": "detected",
+      "at": "2026-12-10T12:09:31Z",
+      "t_plus_s": 6.8,
+      "note": "1 uncaught TypeError(s); 0 POST /travel sent"
+    },
+    {
+      "step": "fix_applied",
+      "at": "2026-12-10T12:09:32Z",
+      "t_plus_s": 7.8,
+      "note": "fixed build: script uses id 'submit-btn'"
+    },
+    {
+      "step": "validated",
+      "at": "2026-12-10T12:09:38Z",
+      "t_plus_s": 13.6,
+      "note": "after fix: Saved TR-e0673f593ab616f30856 (IN 2026-12-23 to 2026-12-24)"
+    }
+  ],
+  "automated_drill_seconds": 13.6
+}

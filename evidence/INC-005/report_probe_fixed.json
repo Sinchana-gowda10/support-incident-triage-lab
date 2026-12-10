@@ -1,0 +1,23 @@
+{
+  "ald_admin_asks_for_BRM": {
+    "status": 403,
+    "rows": 0,
+    "cross_firm_rows": 0,
+    "cross_firm_employees": 0,
+    "error": "FORBIDDEN_TENANT"
+  },
+  "ald_admin_no_firm_param": {
+    "status": 200,
+    "rows": 5134,
+    "cross_firm_rows": 0,
+    "cross_firm_employees": 0,
+    "error": null
+  },
+  "ald_viewer_own_firm": {
+    "status": 403,
+    "rows": 0,
+    "cross_firm_rows": 0,
+    "cross_firm_employees": 0,
+    "error": "FORBIDDEN_ROLE"
+  }
+}

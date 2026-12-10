@@ -1,0 +1,136 @@
+{
+  "incident": "INC-003",
+  "detected_via": "PostgreSQL validation SQL + Athena-style SQL (DuckDB) over S3",
+  "baseline": {
+    "travel_rows": 20256,
+    "duplicate_rows": 0,
+    "orphan_records": 4,
+    "overlapping_trips": 6,
+    "invalid_trip_lengths": 3,
+    "flags_183": 138,
+    "flags_183_dedup": 138,
+    "false_flags_183": 0,
+    "cross_firm_records": 2
+  },
+  "during": {
+    "travel_rows": 20732,
+    "duplicate_rows": 238,
+    "orphan_records": 4,
+    "overlapping_trips": 6,
+    "invalid_trip_lengths": 3,
+    "flags_183": 171,
+    "flags_183_dedup": 138,
+    "false_flags_183": 33,
+    "cross_firm_records": 2
+  },
+  "after_sql_fix": {
+    "travel_rows": 20494,
+    "duplicate_rows": 0,
+    "orphan_records": 4,
+    "overlapping_trips": 6,
+    "invalid_trip_lengths": 3,
+    "flags_183": 138,
+    "flags_183_dedup": 138,
+    "false_flags_183": 0,
+    "cross_firm_records": 2
+  },
+  "after": {
+    "travel_rows": 20494,
+    "duplicate_rows": 0,
+    "orphan_records": 4,
+    "overlapping_trips": 6,
+    "invalid_trip_lengths": 3,
+    "flags_183": 138,
+    "flags_183_dedup": 138,
+    "false_flags_183": 0,
+    "cross_firm_records": 2
+  },
+  "loads": {
+    "first": [
+      {
+        "file": "travel_batch_20261208.csv",
+        "sha256": "c31482552481e5a68745360c4e04f57385065e7c6a83b68e64ea76eb8303e87d",
+        "delivery_date": "2026-12-09",
+        "fault_active": true,
+        "status": "LOADED",
+        "rows_loaded": 238,
+        "rows_rejected": 0,
+        "s3_key": "raw/travel/dt=2026-12-09/travel_batch_20261208.csv"
+      }
+    ],
+    "second": [
+      {
+        "file": "travel_batch_20261208.csv",
+        "sha256": "c31482552481e5a68745360c4e04f57385065e7c6a83b68e64ea76eb8303e87d",
+        "delivery_date": "2026-12-10",
+        "fault_active": true,
+        "status": "LOADED",
+        "rows_loaded": 238,
+        "rows_rejected": 0,
+        "s3_key": "raw/travel/dt=2026-12-10/travel_batch_20261208.csv"
+      }
+    ],
+    "redelivery_after_fix": [
+      {
+        "file": "travel_batch_20261208.csv",
+        "sha256": "c31482552481e5a68745360c4e04f57385065e7c6a83b68e64ea76eb8303e87d",
+        "delivery_date": "2026-12-10",
+        "fault_active": false,
+        "status": "SKIPPED_DUPLICATE",
+        "rows_loaded": 0,
+        "s3_key": "quarantine/travel/dt=2026-12-10/travel_batch_20261208.csv",
+        "first_loaded_at": "2026-12-10T12:08:50+00:00",
+        "first_delivery": "2026-12-09"
+      }
+    ]
+  },
+  "duplicate_rows_detected": 238,
+  "duplicate_rows_listed_v01": 238,
+  "flag_rows_v05_during": 171,
+  "sql_fix_rc": 0,
+  "dynamodb_duplicates_removed": 238,
+  "athena_duplicate_files": [
+    {
+      "file_name": "travel_batch_20261208.csv",
+      "deliveries": 2,
+      "first_delivery_dt": "2026-12-09",
+      "last_delivery_dt": "2026-12-10",
+      "rows_across_deliveries": 476,
+      "rows_per_file": 238
+    }
+  ],
+  "athena_duplicate_booking_refs_sampled": 100,
+  "replica_during": {
+    "employees": 2000,
+    "travel_records": 20732,
+    "file_registry": 11
+  },
+  "validation_passed": true,
+  "timeline": [
+    {
+      "step": "fault_enabled",
+      "at": "2026-12-10T12:08:50Z",
+      "t_plus_s": 14.0,
+      "note": "loader build without checksum registry check / natural keys"
+    },
+    {
+      "step": "detected",
+      "at": "2026-12-10T12:09:07Z",
+      "t_plus_s": 30.7,
+      "note": "PostgreSQL validation: 238 duplicate rows, 33 false 183-day flags; Athena-style: 1 file(s) delivered more than once"
+    },
+    {
+      "step": "fix_applied",
+      "at": "2026-12-10T12:09:09Z",
+      "t_plus_s": 33.3,
+      "note": "idempotent loader deployed; f01 safe SQL fix rc=0; DynamoDB source duplicates removed=238"
+    },
+    {
+      "step": "validated",
+      "at": "2026-12-10T12:09:24Z",
+      "t_plus_s": 48.2,
+      "note": "re-delivery now SKIPPED_DUPLICATE; duplicates=0"
+    }
+  ],
+  "automated_drill_seconds": 34.2
+}

@@ -1,0 +1,71 @@
+{
+  "incident": "INC-002",
+  "detected_via": "newman (Postman collection) + CloudWatch Logs",
+  "before": {
+    "partner_posts": {
+      "422:VALIDATION_DATE_FORMAT": 30
+    },
+    "newman": {
+      "requests": 5,
+      "requests_failed": 0,
+      "assertions": 10,
+      "assertions_failed": 2,
+      "failures": [
+        {
+          "item": "Create travel - partner DD-MM-YYYY dates normalised (INC-002)",
+          "assertion": "status 201 for partner date format",
+          "message": "expected response to have status code 201 but got 422"
+        },
+        {
+          "item": "Create travel - partner DD-MM-YYYY dates normalised (INC-002)",
+          "assertion": "dates normalised to ISO 8601",
+          "message": "expected undefined to deeply equal '2026-12-26'"
+        }
+      ]
+    },
+    "date_format_422_partner": 30,
+    "date_format_422_all": 32
+  },
+  "after": {
+    "partner_posts": {
+      "201": 30
+    },
+    "newman": {
+      "requests": 5,
+      "requests_failed": 0,
+      "assertions": 10,
+      "assertions_failed": 0,
+      "failures": []
+    },
+    "date_format_422_partner": 0,
+    "date_format_422_all": 1
+  },
+  "validation_passed": true,
+  "timeline": [
+    {
+      "step": "fault_enabled",
+      "at": "2026-12-10T12:08:23Z",
+      "t_plus_s": 0.0,
+      "note": "deploy build with strict ISO-8601 parser (INJECT_FAULTS=INC-002)"
+    },
+    {
+      "step": "detected",
+      "at": "2026-12-10T12:08:29Z",
+      "t_plus_s": 5.8,
+      "note": "newman Travel folder: 2 failed assertions; CloudWatch: 30 x 422 VALIDATION_DATE_FORMAT from partner feed"
+    },
+    {
+      "step": "fix_applied",
+      "at": "2026-12-10T12:08:30Z",
+      "t_plus_s": 6.8,
+      "note": "fixed build: parser normalises DD-MM-YYYY to ISO 8601"
+    },
+    {
+      "step": "validated",
+      "at": "2026-12-10T12:08:36Z",
+      "t_plus_s": 13.2,
+      "note": "partner posts after fix: {'201': 30}"
+    }
+  ],
+  "automated_drill_seconds": 13.2
+}

@@ -1,0 +1,23 @@
+{
+  "ald_admin_asks_for_BRM": {
+    "status": 200,
+    "rows": 4330,
+    "cross_firm_rows": 4330,
+    "cross_firm_employees": 671,
+    "error": null
+  },
+  "ald_admin_no_firm_param": {
+    "status": 200,
+    "rows": 12812,
+    "cross_firm_rows": 7678,
+    "cross_firm_employees": 1204,
+    "error": null
+  },
+  "ald_viewer_own_firm": {
+    "status": 200,
+    "rows": 12812,
+    "cross_firm_rows": 7678,
+    "cross_firm_employees": 1204,
+    "error": null
+  }
+}

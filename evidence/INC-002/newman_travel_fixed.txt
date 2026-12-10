@@ -1,0 +1,47 @@
+newman
+
+MobilityTrack API (fictional) - Tier 1.5 regression
+
+Folder Travel
+Sub-folder Create travel - ISO 8601 dates
+  POST http://127.0.0.1:8100/auth/token [200 OK, 416B, 22ms]
+  POST http://127.0.0.1:8100/travel [201 Created, 437B, 27ms]
+  Pass  status 201
+  Pass  record schema
+  Pass  firm taken from token
+
+Sub-folder Create travel - partner DD-MM-YYYY dates normalised (INC-002)
+  POST http://127.0.0.1:8100/travel [201 Created, 439B, 65ms]
+  Pass  status 201 for partner date format
+  Pass  dates normalised to ISO 8601
+
+Sub-folder Create travel - invalid date returns 422
+  POST http://127.0.0.1:8100/travel [422 Unprocessable Entity, 328B, 6ms]
+  Pass  status 422
+  Pass  code VALIDATION_DATE_FORMAT
+  Pass  error schema
+
+Sub-folder Create travel - end before start returns 422
+  POST http://127.0.0.1:8100/travel [422 Unprocessable Entity, 293B, 4ms]
+  Pass  status 422
+  Pass  code VALIDATION_TRIP_LENGTH
+
+-----------------------------------------------------------------
+|                         |         executed |           failed |
+--------------------------+------------------+-------------------
+|              iterations |                1 |                0 |
+--------------------------+------------------+-------------------
+|                requests |                5 |                0 |
+--------------------------+------------------+-------------------
+|            test-scripts |                4 |                0 |
+--------------------------+------------------+-------------------
+|      prerequest-scripts |                4 |                0 |
+--------------------------+------------------+-------------------
+|              assertions |               10 |                0 |
+-----------------------------------------------------------------
+| total run duration: 466ms                                     |
+-----------------------------------------------------------------
+| total data received: 1.08kB (approx)                          |
+-----------------------------------------------------------------
+| average response time: 24ms [min: 4ms, max: 65ms, s.d.: 21ms] |
+-----------------------------------------------------------------

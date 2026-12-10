@@ -1,0 +1,97 @@
+{
+  "incident": "INC-006",
+  "detected_via": "latency measurement + Athena-style p95 query over API logs",
+  "before": {
+    "client": {
+      "requests": 60,
+      "p50_ms": 4753.3,
+      "p95_ms": 5510.9,
+      "max_ms": 9606.9,
+      "mean_ms": 4201.9,
+      "statuses": {
+        "200": 60
+      }
+    },
+    "server": {
+      "requests": 65,
+      "p50_ms": 4754.1,
+      "p95_ms": 5401.8,
+      "max_ms": 9601.7,
+      "mean_ms": 4167.0,
+      "ddb_op": [
+        "Scan"
+      ],
+      "avg_items_read_per_request": 20495.0
+    }
+  },
+  "after": {
+    "client": {
+      "requests": 60,
+      "p50_ms": 614.2,
+      "p95_ms": 705.1,
+      "max_ms": 807.8,
+      "mean_ms": 461.9,
+      "statuses": {
+        "200": 60
+      }
+    },
+    "server": {
+      "requests": 65,
+      "p50_ms": 614.3,
+      "p95_ms": 705.7,
+      "max_ms": 1330.7,
+      "mean_ms": 482.9,
+      "ddb_op": [
+        "Query"
+      ],
+      "avg_items_read_per_request": 10.3
+    }
+  },
+  "p95_speedup_x": 7.8,
+  "athena_p95_rows": [
+    {
+      "instance": "drill-INC-006-faulted",
+      "route": "/employees/{employee_id}/travel",
+      "requests": 65,
+      "p50_ms": 4754.1,
+      "p95_ms": 5401.8,
+      "max_ms": 9601.7
+    },
+    {
+      "instance": "drill-INC-006-fixed",
+      "route": "/employees/{employee_id}/travel",
+      "requests": 65,
+      "p50_ms": 614.3,
+      "p95_ms": 705.7,
+      "max_ms": 1330.7
+    }
+  ],
+  "validation_passed": true,
+  "timeline": [
+    {
+      "step": "fault_enabled",
+      "at": "2026-12-10T12:11:05Z",
+      "t_plus_s": 0.0,
+      "note": "deploy build using Scan + filter (INJECT_FAULTS=INC-006)"
+    },
+    {
+      "step": "detected",
+      "at": "2026-12-10T12:15:44Z",
+      "t_plus_s": 278.8,
+      "note": "client p95 5510.9 ms; Athena-style p95 by route; DynamoDB ['Scan'] reading 20495.0 items/request"
+    },
+    {
+      "step": "fix_applied",
+      "at": "2026-12-10T12:15:47Z",
+      "t_plus_s": 281.4,
+      "note": "fixed build: Query on GSI firm-employee-index"
+    },
+    {
+      "step": "validated",
+      "at": "2026-12-10T12:16:23Z",
+      "t_plus_s": 317.6,
+      "note": "client p95 705.1 ms (7.8x faster)"
+    }
+  ],
+  "automated_drill_seconds": 317.6
+}

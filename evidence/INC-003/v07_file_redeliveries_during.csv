@@ -1,0 +1,2 @@
+filename,sha256,load_count,skipped_count,first_delivery,last_delivery,rows_per_load,rows_written,rows_in_replica,finding
+travel_batch_20261208.csv,c31482552481e5a68745360c4e04f57385065e7c6a83b68e64ea76eb8303e87d,2,0,2026-12-09,2026-12-10,238,476,476,DUPLICATE_LOAD

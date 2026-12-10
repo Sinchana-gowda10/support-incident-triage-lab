@@ -1,0 +1,2211 @@
+{
+ "collection": {
+  "_": {
+   "postman_id": "30681f43-92c1-5b6c-b6e5-5223ba8f2d81"
+  },
+  "item": [
+   {
+    "id": "586bbb9d-e1b7-43b5-9c0b-48263889e98d",
+    "name": "Auth",
+    "description": {
+     "content": "Token issuance and bearer scheme handling.",
+     "type": "text/plain"
+    },
+    "item": [
+     {
+      "id": "ef480ac3-6d45-5963-b9f6-b1e8dbaa64cf",
+      "name": "Get token - firm admin",
+      "request": {
+       "url": {
+        "path": [
+         "auth",
+         "token"
+        ],
+        "host": [
+         "{{baseUrl}}"
+        ],
+        "query": [],
+        "variable": []
+       },
+       "header": [
+        {
+         "key": "Content-Type",
+         "value": "application/json"
+        }
+       ],
+       "method": "POST",
+       "body": {
+        "mode": "raw",
+        "raw": "{\n  \"client_id\": \"{{clientId}}\",\n  \"client_secret\": \"{{clientSecret}}\"\n}",
+        "options": {
+         "raw": {
+          "language": "json"
+         }
+        }
+       },
+       "auth": {
+        "type": "noauth",
+        "noauth": []
+       }
+      },
+      "response": [],
+      "event": [
+       {
+        "listen": "test",
+        "script": {
+         "id": "a5fd3023-1069-42cb-9211-cb64cc291c46",
+         "type": "text/javascript",
+         "exec": [
+          "const errorSchema = {",
+          "  type: \"object\", required: [\"error\"],",
+          "  properties: { error: { type: \"object\", required: [\"code\", \"message\", \"request_id\"],",
+          "    properties: { code: { type: \"string\" }, message: { type: \"string\" }, request_id: { type: \"string\" } } } }",
+          "};",
+          "",
+          "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+          "pm.test(\"token schema\", () => pm.response.to.have.jsonSchema({",
+          "  type: \"object\", required: [\"access_token\", \"token_type\", \"expires_in\", \"firm_id\", \"role\"],",
+          "  properties: { access_token: { type: \"string\", minLength: 20 }, token_type: { const: \"Bearer\" },",
+          "                expires_in: { type: \"integer\" }, firm_id: { type: \"string\" }, role: { enum: [\"firm_admin\", \"tier1_viewer\"] } } }));",
+          "pm.test(\"role is firm_admin\", () => pm.expect(pm.response.json().role).to.eql(\"firm_admin\"));"
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "id": "2e1e3073-6210-5743-82a6-f7e9826263e9",
+      "name": "Get token - wrong secret returns 401",
+      "request": {
+       "url": {
+        "path": [
+         "auth",
+         "token"
+        ],
+        "host": [
+         "{{baseUrl}}"
+        ],
+        "query": [],
+        "variable": []
+       },
+       "header": [
+        {
+         "key": "Content-Type",
+         "value": "application/json"
+        }
+       ],
+       "method": "POST",
+       "body": {
+        "mode": "raw",
+        "raw": "{\n  \"client_id\": \"{{clientId}}\",\n  \"client_secret\": \"not-the-secret\"\n}",
+        "options": {
+         "raw": {
+          "language": "json"
+         }
+        }
+       },
+       "auth": {
+        "type": "noauth",
+        "noauth": []
+       }
+      },
+      "response": [],
+      "event": [
+       {
+        "listen": "test",
+        "script": {
+         "id": "e6704a43-7ab3-4c7f-9a6b-ee88e9224365",
+         "type": "text/javascript",
+         "exec": [
+          "const errorSchema = {",
+          "  type: \"object\", required: [\"error\"],",
+          "  properties: { error: { type: \"object\", required: [\"code\", \"message\", \"request_id\"],",
+          "    properties: { code: { type: \"string\" }, message: { type: \"string\" }, request_id: { type: \"string\" } } } }",
+          "};",
+          "",
+          "pm.test(\"status 401\", () => pm.response.to.have.status(401));",
+          "pm.test(\"error schema\", () => pm.response.to.have.jsonSchema(errorSchema));",
+          "pm.test(\"code AUTH_INVALID_CLIENT\", () => pm.expect(pm.response.json().error.code).to.eql(\"AUTH_INVALID_CLIENT\"));"
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "id": "5f8f801b-1eb1-5ede-a963-5c68eb1fbfa9",
+      "name": "Lowercase bearer scheme accepted (INC-001 regression)",
+      "request": {
+       "url": {
+        "path": [
+         "employees",
+         "E00003"
+        ],
+        "host": [
+         "{{baseUrl}}"
+        ],
+        "query": [],
+        "variable": []
+       },
+       "header": [
+        {
+         "key": "Authorization",
+         "value": "bearer {{accessToken}}"
+        }
+       ],
+       "method": "GET",
+       "auth": {
+        "type": "noauth",
+        "noauth": []
+       }
+      },
+      "response": [],
+      "event": [
+       {
+        "listen": "test",
+        "script": {
+         "id": "a00d81dc-58aa-4b95-8300-aa4d0c72edb4",
+         "type": "text/javascript",
+         "exec": [
+          "pm.test(\"status 200 with 'bearer' scheme (RFC 7235: case-insensitive)\", () => pm.response.to.have.status(200));"
+         ]
+        }
+       }
+      ]
+     }
+    ],
+    "event": []
+   },
+   {
+    "id": "5dcd4677-6cc9-4210-a282-9b1553de473f",
+    "name": "Employees",
+    "description": {
+     "content": "Employee and travel lookups (tenant scoped).",
+     "type": "text/plain"
+    },
+    "item": [
+     {
+      "id": "48c718a6-b79d-5f1c-8f4f-4ebdff01c5cc",
+      "name": "Get own employee",
+      "request": {
+       "url": {
+        "path": [
+         "employees",
+         "{{ownEmployeeId}}"
+        ],
+        "host": [
+         "{{baseUrl}}"
+        ],
+        "query": [],
+        "variable": []
+       },
+       "header": [
+        {
+         "key": "Authorization",
+         "value": "Bearer {{accessToken}}"
+        }
+       ],
+       "method": "GET",
+       "auth": {
+        "type": "noauth",
+        "noauth": []
+       }
+      },
+      "response": [],
+      "event": [
+       {
+        "listen": "test",
+        "script": {
+         "id": "8ea0db15-e30d-4bc6-8478-f06a2fbcae19",
+         "type": "text/javascript",
+         "exec": [
+          "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+          "pm.test(\"employee schema\", () => pm.response.to.have.jsonSchema({",
+          "  type: \"object\", required: [\"employee_id\", \"firm_id\", \"full_name\", \"home_country\", \"status\"],",
+          "  properties: { employee_id: { type: \"string\", pattern: \"^E\\\\d{5}$\" }, firm_id: { type: \"string\" } } }));",
+          "pm.test(\"belongs to caller firm\", () => pm.expect(pm.response.json().firm_id).to.eql(pm.environment.get(\"ownFirm\")));",
+          "pm.test(\"has x-request-id header\", () => pm.response.to.have.header(\"x-request-id\"));"
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "id": "7393d39f-b93e-57c3-ab28-c588e9c076a4",
+      "name": "Get own employee travel + days per country",
+      "request": {
+       "url": {
+        "path": [
+         "employees",
+         "{{ownEmployeeId}}",
+         "travel"
+        ],
+        "host": [
+         "{{baseUrl}}"
+        ],
+        "query": [],
+        "variable": []
+       },
+       "header": [
+        {
+         "key": "Authorization",
+         "value": "Bearer {{accessToken}}"
+        }
+       ],
+       "method": "GET",
+       "auth": {
+        "type": "noauth",
+        "noauth": []
+       }
+      },
+      "response": [],
+      "event": [
+       {
+        "listen": "test",
+        "script": {
+         "id": "2d6048e4-e5e8-4f44-921b-581e87c83be4",
+         "type": "text/javascript",
+         "exec": [
+          "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+          "pm.test(\"travel schema\", () => pm.response.to.have.jsonSchema({",
+          "  type: \"object\", required: [\"employee_id\", \"year\", \"records\", \"days_by_country\", \"flags_183\"],",
+          "  properties: { records: { type: \"array\", items: { type: \"object\",",
+          "    required: [\"record_id\", \"country\", \"start_date\", \"end_date\"],",
+          "    properties: { start_date: { type: \"string\", pattern: \"^\\\\d{4}-\\\\d{2}-\\\\d{2}$\" } } } },",
+          "    days_by_country: { type: \"object\" }, flags_183: { type: \"array\" } } }));",
+          "pm.test(\"responds under 3 s\", () => pm.expect(pm.response.responseTime).to.be.below(3000));"
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "id": "91bb8b84-22f4-5434-a24f-4d041e7b64e8",
+      "name": "Employee of another firm returns 404",
+      "request": {
+       "url": {
+        "path": [
+         "employees",
+         "{{otherFirmEmployeeId}}"
+        ],
+        "host": [
+         "{{baseUrl}}"
+        ],
+        "query": [],
+        "variable": []
+       },
+       "header": [
+        {
+         "key": "Authorization",
+         "value": "Bearer {{accessToken}}"
+        }
+       ],
+       "method": "GET",
+       "auth": {
+        "type": "noauth",
+        "noauth": []
+       }
+      },
+      "response": [],
+      "event": [
+       {
+        "listen": "test",
+        "script": {
+         "id": "e8faef85-e31e-4b0d-a4ac-7f220dcc9770",
+         "type": "text/javascript",
+         "exec": [
+          "const errorSchema = {",
+          "  type: \"object\", required: [\"error\"],",
+          "  properties: { error: { type: \"object\", required: [\"code\", \"message\", \"request_id\"],",
+          "    properties: { code: { type: \"string\" }, message: { type: \"string\" }, request_id: { type: \"string\" } } } }",
+          "};",
+          "",
+          "pm.test(\"status 404 (no cross-firm existence leak)\", () => pm.response.to.have.status(404));",
+          "pm.test(\"error schema\", () => pm.response.to.have.jsonSchema(errorSchema));"
+         ]
+        }
+       }
+      ]
+     }
+    ],
+    "event": []
+   },
+   {
+    "id": "e99cb1de-274d-44a8-929e-1c49cfeb55e6",
+    "name": "Travel",
+    "description": {
+     "content": "Travel record creation incl. partner date format.",
+     "type": "text/plain"
+    },
+    "item": [
+     {
+      "id": "6de6b5f6-5a72-5ea0-b9fe-f2cc7a0bbc64",
+      "name": "Create travel - ISO 8601 dates",
+      "request": {
+       "url": {
+        "path": [
+         "travel"
+        ],
+        "host": [
+         "{{baseUrl}}"
+        ],
+        "query": [],
+        "variable": []
+       },
+       "header": [
+        {
+         "key": "Content-Type",
+         "value": "application/json"
+        },
+        {
+         "key": "Authorization",
+         "value": "Bearer {{accessToken}}"
+        }
+       ],
+       "method": "POST",
+       "body": {
+        "mode": "raw",
+        "raw": "{\n  \"employee_id\": \"{{ownEmployeeId}}\",\n  \"country\": \"SG\",\n  \"start_date\": \"2026-12-20\",\n  \"end_date\": \"2026-12-21\",\n  \"purpose\": \"newman regression\"\n}",
+        "options": {
+         "raw": {
+          "language": "json"
+         }
+        }
+       },
+       "auth": {
+        "type": "noauth",
+        "noauth": []
+       }
+      },
+      "response": [],
+      "event": [
+       {
+        "listen": "test",
+        "script": {
+         "id": "94b1287a-b538-4acf-b54a-1506176798b0",
+         "type": "text/javascript",
+         "exec": [
+          "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+          "pm.test(\"record schema\", () => pm.response.to.have.jsonSchema({",
+          "  type: \"object\", required: [\"record_id\", \"firm_id\", \"employee_id\", \"country\", \"start_date\", \"end_date\"] }));",
+          "pm.test(\"firm taken from token\", () => pm.expect(pm.response.json().firm_id).to.eql(pm.environment.get(\"ownFirm\")));"
+         ],
+         "_lastExecutionId": "9078d98d-c825-43f7-b50a-8ce2277084c8"
+        }
+       }
+      ]
+     },
+     {
+      "id": "ab056ae7-6468-5420-9716-7d863cabd0ea",
+      "name": "Create travel - partner DD-MM-YYYY dates normalised (INC-002)",
+      "request": {
+       "url": {
+        "path": [
+         "travel"
+        ],
+        "host": [
+         "{{baseUrl}}"
+        ],
+        "query": [],
+        "variable": []
+       },
+       "header": [
+        {
+         "key": "Content-Type",
+         "value": "application/json"
+        },
+        {
+         "key": "Authorization",
+         "value": "Bearer {{accessToken}}"
+        }
+       ],
+       "method": "POST",
+       "body": {
+        "mode": "raw",
+        "raw": "{\n  \"employee_id\": \"{{ownEmployeeId}}\",\n  \"country\": \"DE\",\n  \"start_date\": \"26-12-2026\",\n  \"end_date\": \"27-12-2026\",\n  \"purpose\": \"partner feed format\"\n}",
+        "options": {
+         "raw": {
+          "language": "json"
+         }
+        }
+       },
+       "auth": {
+        "type": "noauth",
+        "noauth": []
+       }
+      },
+      "response": [],
+      "event": [
+       {
+        "listen": "test",
+        "script": {
+         "id": "c60ddc4d-29a9-4f81-bf39-b06c2fee9b9a",
+         "type": "text/javascript",
+         "exec": [
+          "pm.test(\"status 201 for partner date format\", () => pm.response.to.have.status(201));",
+          "pm.test(\"dates normalised to ISO 8601\", () => {",
+          "  pm.expect(pm.response.json().start_date).to.eql(\"2026-12-26\");",
+          "  pm.expect(pm.response.json().end_date).to.eql(\"2026-12-27\");",
+          "});"
+         ],
+         "_lastExecutionId": "478e9b72-a908-47bf-9985-ecc036c60a09"
+        }
+       }
+      ]
+     },
+     {
+      "id": "3e746b79-4ed6-5b3a-b706-c509490a715a",
+      "name": "Create travel - invalid date returns 422",
+      "request": {
+       "url": {
+        "path": [
+         "travel"
+        ],
+        "host": [
+         "{{baseUrl}}"
+        ],
+        "query": [],
+        "variable": []
+       },
+       "header": [
+        {
+         "key": "Content-Type",
+         "value": "application/json"
+        },
+        {
+         "key": "Authorization",
+         "value": "Bearer {{accessToken}}"
+        }
+       ],
+       "method": "POST",
+       "body": {
+        "mode": "raw",
+        "raw": "{\n  \"employee_id\": \"{{ownEmployeeId}}\",\n  \"country\": \"DE\",\n  \"start_date\": \"2026-13-45\",\n  \"end_date\": \"2026-12-27\"\n}",
+        "options": {
+         "raw": {
+          "language": "json"
+         }
+        }
+       },
+       "auth": {
+        "type": "noauth",
+        "noauth": []
+       }
+      },
+      "response": [],
+      "event": [
+       {
+        "listen": "test",
+        "script": {
+         "id": "b5b2596e-aec9-40d5-afeb-af89004c692c",
+         "type": "text/javascript",
+         "exec": [
+          "const errorSchema = {",
+          "  type: \"object\", required: [\"error\"],",
+          "  properties: { error: { type: \"object\", required: [\"code\", \"message\", \"request_id\"],",
+          "    properties: { code: { type: \"string\" }, message: { type: \"string\" }, request_id: { type: \"string\" } } } }",
+          "};",
+          "",
+          "pm.test(\"status 422\", () => pm.response.to.have.status(422));",
+          "pm.test(\"code VALIDATION_DATE_FORMAT\", () => pm.expect(pm.response.json().error.code).to.eql(\"VALIDATION_DATE_FORMAT\"));",
+          "pm.test(\"error schema\", () => pm.response.to.have.jsonSchema(errorSchema));"
+         ],
+         "_lastExecutionId": "fb5b3b3f-3432-4950-a6eb-d02ef5cbcc14"
+        }
+       }
+      ]
+     },
+     {
+      "id": "0a5e6af0-3ccb-5cec-b3c9-79fca39494a5",
+      "name": "Create travel - end before start returns 422",
+      "request": {
+       "url": {
+        "path": [
+         "travel"
+        ],
+        "host": [
+         "{{baseUrl}}"
+        ],
+        "query": [],
+        "variable": []
+       },
+       "header": [
+        {
+         "key": "Content-Type",
+         "value": "application/json"
+        },
+        {
+         "key": "Authorization",
+         "value": "Bearer {{accessToken}}"
+        }
+       ],
+       "method": "POST",
+       "body": {
+        "mode": "raw",
+        "raw": "{\n  \"employee_id\": \"{{ownEmployeeId}}\",\n  \"country\": \"DE\",\n  \"start_date\": \"2026-12-27\",\n  \"end_date\": \"2026-12-20\"\n}",
+        "options": {
+         "raw": {
+          "language": "json"
+         }
+        }
+       },
+       "auth": {
+        "type": "noauth",
+        "noauth": []
+       }
+      },
+      "response": [],
+      "event": [
+       {
+        "listen": "test",
+        "script": {
+         "id": "de970009-5685-4cb2-9e72-2f4fa2548b3d",
+         "type": "text/javascript",
+         "exec": [
+          "pm.test(\"status 422\", () => pm.response.to.have.status(422));",
+          "pm.test(\"code VALIDATION_TRIP_LENGTH\", () => pm.expect(pm.response.json().error.code).to.eql(\"VALIDATION_TRIP_LENGTH\"));"
+         ],
+         "_lastExecutionId": "825bafb5-092d-48e4-9539-51f6808329b8"
+        }
+       }
+      ]
+     }
+    ],
+    "event": []
+   },
+   {
+    "id": "223a58bf-6ca4-4878-b2a2-276c6d7925bd",
+    "name": "Reports",
+    "description": {
+     "content": "183-day report for the caller's own firm.",
+     "type": "text/plain"
+    },
+    "item": [
+     {
+      "id": "eacbf301-7810-56c9-bb62-d549aea834bf",
+      "name": "Days-in-country report - own firm",
+      "request": {
+       "url": {
+        "path": [
+         "reports",
+         "days-in-country"
+        ],
+        "host": [
+         "{{baseUrl}}"
+        ],
+        "query": [
+         {
+          "key": "year",
+          "value": "2026"
+         },
+         {
+          "key": "min_days",
+          "value": "183"
+         }
+        ],
+        "variable": []
+       },
+       "header": [
+        {
+         "key": "Authorization",
+         "value": "Bearer {{accessToken}}"
+        }
+       ],
+       "method": "GET",
+       "auth": {
+        "type": "noauth",
+        "noauth": []
+       }
+      },
+      "response": [],
+      "event": [
+       {
+        "listen": "test",
+        "script": {
+         "id": "5794af13-0a39-4d92-8e52-42a4744f83fc",
+         "type": "text/javascript",
+         "exec": [
+          "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+          "const body = pm.response.json();",
+          "pm.test(\"report schema\", () => pm.response.to.have.jsonSchema({",
+          "  type: \"object\", required: [\"firm_id\", \"year\", \"threshold_days\", \"employees_flagged\", \"rows\"],",
+          "  properties: { threshold_days: { const: 183 }, rows: { type: \"array\", items: { type: \"object\",",
+          "    required: [\"firm_id\", \"employee_id\", \"country\", \"days\", \"flag_183\"] } } } }));",
+          "pm.test(\"only caller firm rows (tenant isolation)\", () => {",
+          "  const own = pm.environment.get(\"ownFirm\");",
+          "  pm.expect(body.rows.filter(r => r.firm_id !== own).length).to.eql(0);",
+          "});",
+          "pm.test(\"flag_183 consistent with days\", () => body.rows.forEach(r => pm.expect(r.flag_183).to.eql(r.days >= 183)));"
+         ]
+        }
+       }
+      ]
+     }
+    ],
+    "event": []
+   },
+   {
+    "id": "572f9b95-aab0-4244-ae16-432164fcfe9a",
+    "name": "Negative Tests",
+    "description": {
+     "content": "Missing/expired/wrong-scheme tokens, cross-firm and role denial.",
+     "type": "text/plain"
+    },
+    "item": [
+     {
+      "id": "6c266199-6f3a-5626-8c6a-45cda8ed5c79",
+      "name": "Missing token returns 401",
+      "request": {
+       "url": {
+        "path": [
+         "employees",
+         "{{ownEmployeeId}}"
+        ],
+        "host": [
+         "{{baseUrl}}"
+        ],
+        "query": [],
+        "variable": []
+       },
+       "method": "GET",
+       "auth": {
+        "type": "noauth",
+        "noauth": []
+       }
+      },
+      "response": [],
+      "event": [
+       {
+        "listen": "test",
+        "script": {
+         "id": "cae35395-d16a-41d9-9f6e-d3fb9df3747a",
+         "type": "text/javascript",
+         "exec": [
+          "const errorSchema = {",
+          "  type: \"object\", required: [\"error\"],",
+          "  properties: { error: { type: \"object\", required: [\"code\", \"message\", \"request_id\"],",
+          "    properties: { code: { type: \"string\" }, message: { type: \"string\" }, request_id: { type: \"string\" } } } }",
+          "};",
+          "",
+          "pm.test(\"status 401\", () => pm.response.to.have.status(401));",
+          "pm.test(\"code AUTH_MISSING\", () => pm.expect(pm.response.json().error.code).to.eql(\"AUTH_MISSING\"));",
+          "pm.test(\"WWW-Authenticate header\", () => pm.response.to.have.header(\"WWW-Authenticate\"));"
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "id": "1a43dc46-44a5-5d85-b1ed-ddd4b58dc427",
+      "name": "Expired token returns 401",
+      "request": {
+       "url": {
+        "path": [
+         "employees",
+         "{{ownEmployeeId}}"
+        ],
+        "host": [
+         "{{baseUrl}}"
+        ],
+        "query": [],
+        "variable": []
+       },
+       "header": [
+        {
+         "key": "Authorization",
+         "value": "Bearer {{expiredToken}}"
+        }
+       ],
+       "method": "GET",
+       "auth": {
+        "type": "noauth",
+        "noauth": []
+       }
+      },
+      "response": [],
+      "event": [
+       {
+        "listen": "prerequest",
+        "script": {
+         "id": "73a1fc8c-6014-45ea-ae78-50c7eb4b3acd",
+         "type": "text/javascript",
+         "exec": [
+          "// Get a token that lives 1 second, then wait for it to expire.",
+          "pm.sendRequest({",
+          "  url: pm.environment.get(\"baseUrl\") + \"/auth/token\", method: \"POST\",",
+          "  header: { \"Content-Type\": \"application/json\" },",
+          "  body: { mode: \"raw\", raw: JSON.stringify({ client_id: pm.environment.get(\"clientId\"),",
+          "                                             client_secret: pm.environment.get(\"clientSecret\"),",
+          "                                             expires_in: 1 }) }",
+          "}, function (err, res) {",
+          "  pm.collectionVariables.set(\"expiredToken\", res.json().access_token);",
+          "});",
+          "setTimeout(function () {}, 2500);"
+         ]
+        }
+       },
+       {
+        "listen": "test",
+        "script": {
+         "id": "391472b9-038c-4b7a-83bb-d6cf3e79bd14",
+         "type": "text/javascript",
+         "exec": [
+          "pm.test(\"status 401\", () => pm.response.to.have.status(401));",
+          "pm.test(\"code AUTH_EXPIRED\", () => pm.expect(pm.response.json().error.code).to.eql(\"AUTH_EXPIRED\"));"
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "id": "a01c3555-b145-5f90-ab11-af83f5c1cca8",
+      "name": "Wrong scheme (Basic) returns 401",
+      "request": {
+       "url": {
+        "path": [
+         "employees",
+         "{{ownEmployeeId}}"
+        ],
+        "host": [
+         "{{baseUrl}}"
+        ],
+        "query": [],
+        "variable": []
+       },
+       "header": [
+        {
+         "key": "Authorization",
+         "value": "Basic {{accessToken}}"
+        }
+       ],
+       "method": "GET",
+       "auth": {
+        "type": "noauth",
+        "noauth": []
+       }
+      },
+      "response": [],
+      "event": [
+       {
+        "listen": "test",
+        "script": {
+         "id": "8b2630ab-f720-4408-894e-37c45d1abeda",
+         "type": "text/javascript",
+         "exec": [
+          "pm.test(\"status 401\", () => pm.response.to.have.status(401));",
+          "pm.test(\"code AUTH_INVALID_SCHEME\", () => pm.expect(pm.response.json().error.code).to.eql(\"AUTH_INVALID_SCHEME\"));"
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "id": "8778da3c-8af9-5dde-80d9-4e6b509dcbe5",
+      "name": "Tampered token returns 401",
+      "request": {
+       "url": {
+        "path": [
+         "employees",
+         "{{ownEmployeeId}}"
+        ],
+        "host": [
+         "{{baseUrl}}"
+        ],
+        "query": [],
+        "variable": []
+       },
+       "header": [
+        {
+         "key": "Authorization",
+         "value": "Bearer {{accessToken}}x"
+        }
+       ],
+       "method": "GET",
+       "auth": {
+        "type": "noauth",
+        "noauth": []
+       }
+      },
+      "response": [],
+      "event": [
+       {
+        "listen": "test",
+        "script": {
+         "id": "a36605f4-e002-44bf-9989-b616eab2e185",
+         "type": "text/javascript",
+         "exec": [
+          "pm.test(\"status 401\", () => pm.response.to.have.status(401));",
+          "pm.test(\"code AUTH_INVALID_TOKEN\", () => pm.expect(pm.response.json().error.code).to.eql(\"AUTH_INVALID_TOKEN\"));"
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "id": "f5cc018d-45b8-5625-a58b-e2c93ff435c8",
+      "name": "Cross-firm report request denied (INC-005)",
+      "request": {
+       "url": {
+        "path": [
+         "reports",
+         "days-in-country"
+        ],
+        "host": [
+         "{{baseUrl}}"
+        ],
+        "query": [
+         {
+          "key": "firm",
+          "value": "{{otherFirm}}"
+         },
+         {
+          "key": "min_days",
+          "value": "0"
+         }
+        ],
+        "variable": []
+       },
+       "header": [
+        {
+         "key": "Authorization",
+         "value": "Bearer {{accessToken}}"
+        }
+       ],
+       "method": "GET",
+       "auth": {
+        "type": "noauth",
+        "noauth": []
+       }
+      },
+      "response": [],
+      "event": [
+       {
+        "listen": "test",
+        "script": {
+         "id": "459225b0-8346-4b1d-882d-a55a04ef3365",
+         "type": "text/javascript",
+         "exec": [
+          "const errorSchema = {",
+          "  type: \"object\", required: [\"error\"],",
+          "  properties: { error: { type: \"object\", required: [\"code\", \"message\", \"request_id\"],",
+          "    properties: { code: { type: \"string\" }, message: { type: \"string\" }, request_id: { type: \"string\" } } } }",
+          "};",
+          "",
+          "pm.test(\"status 403\", () => pm.response.to.have.status(403));",
+          "pm.test(\"code FORBIDDEN_TENANT\", () => pm.expect(pm.response.json().error.code).to.eql(\"FORBIDDEN_TENANT\"));",
+          "pm.test(\"no other-firm rows in body\", () => pm.expect(pm.response.json().rows).to.be.undefined);"
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "id": "e04c9c9e-4a10-5ee4-83cd-1686a65b5181",
+      "name": "Tier 1 viewer cannot run firm report (INC-005)",
+      "request": {
+       "url": {
+        "path": [
+         "reports",
+         "days-in-country"
+        ],
+        "host": [
+         "{{baseUrl}}"
+        ],
+        "query": [
+         {
+          "key": "min_days",
+          "value": "0"
+         }
+        ],
+        "variable": []
+       },
+       "header": [
+        {
+         "key": "Authorization",
+         "value": "Bearer {{viewerToken}}"
+        }
+       ],
+       "method": "GET",
+       "auth": {
+        "type": "noauth",
+        "noauth": []
+       }
+      },
+      "response": [],
+      "event": [
+       {
+        "listen": "prerequest",
+        "script": {
+         "id": "84667f95-3fa6-4a69-936c-1c2b595a635b",
+         "type": "text/javascript",
+         "exec": [
+          "pm.sendRequest({",
+          "  url: pm.environment.get(\"baseUrl\") + \"/auth/token\", method: \"POST\",",
+          "  header: { \"Content-Type\": \"application/json\" },",
+          "  body: { mode: \"raw\", raw: JSON.stringify({ client_id: pm.environment.get(\"viewerClientId\"),",
+          "                                             client_secret: pm.environment.get(\"viewerClientSecret\") }) }",
+          "}, function (err, res) { pm.collectionVariables.set(\"viewerToken\", res.json().access_token); });"
+         ]
+        }
+       },
+       {
+        "listen": "test",
+        "script": {
+         "id": "31ead70e-eb9f-4133-8dfe-150f39aef937",
+         "type": "text/javascript",
+         "exec": [
+          "pm.test(\"status 403\", () => pm.response.to.have.status(403));",
+          "pm.test(\"code FORBIDDEN_ROLE\", () => pm.expect(pm.response.json().error.code).to.eql(\"FORBIDDEN_ROLE\"));"
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "id": "55ba314e-bebd-5fae-880c-6da2fd12c33a",
+      "name": "Tier 1 viewer cannot create travel",
+      "request": {
+       "url": {
+        "path": [
+         "travel"
+        ],
+        "host": [
+         "{{baseUrl}}"
+        ],
+        "query": [],
+        "variable": []
+       },
+       "header": [
+        {
+         "key": "Content-Type",
+         "value": "application/json"
+        },
+        {
+         "key": "Authorization",
+         "value": "Bearer {{viewerToken}}"
+        }
+       ],
+       "method": "POST",
+       "body": {
+        "mode": "raw",
+        "raw": "{\n  \"employee_id\": \"{{ownEmployeeId}}\",\n  \"country\": \"SG\",\n  \"start_date\": \"2026-12-20\",\n  \"end_date\": \"2026-12-21\"\n}",
+        "options": {
+         "raw": {
+          "language": "json"
+         }
+        }
+       },
+       "auth": {
+        "type": "noauth",
+        "noauth": []
+       }
+      },
+      "response": [],
+      "event": [
+       {
+        "listen": "prerequest",
+        "script": {
+         "id": "791a1ade-6709-4cd2-8c0c-c3b0f4a7ed19",
+         "type": "text/javascript",
+         "exec": [
+          "pm.sendRequest({",
+          "  url: pm.environment.get(\"baseUrl\") + \"/auth/token\", method: \"POST\",",
+          "  header: { \"Content-Type\": \"application/json\" },",
+          "  body: { mode: \"raw\", raw: JSON.stringify({ client_id: pm.environment.get(\"viewerClientId\"),",
+          "                                             client_secret: pm.environment.get(\"viewerClientSecret\") }) }",
+          "}, function (err, res) { pm.collectionVariables.set(\"viewerToken\", res.json().access_token); });"
+         ]
+        }
+       },
+       {
+        "listen": "test",
+        "script": {
+         "id": "91f89de5-bf98-4a7d-8fb1-8fabcfc9da14",
+         "type": "text/javascript",
+         "exec": [
+          "pm.test(\"status 403\", () => pm.response.to.have.status(403));",
+          "pm.test(\"code FORBIDDEN_ROLE\", () => pm.expect(pm.response.json().error.code).to.eql(\"FORBIDDEN_ROLE\"));"
+         ]
+        }
+       }
+      ]
+     }
+    ],
+    "event": []
+   }
+  ],
+  "event": [
+   {
+    "listen": "prerequest",
+    "script": {
+     "id": "96cf6184-c9ce-4370-8cec-d544711e4f56",
+     "type": "text/javascript",
+     "exec": [
+      "// Collection-level pre-request: fetch (or refresh) a bearer token into a collection variable.",
+      "const exp = Number(pm.collectionVariables.get(\"tokenExpiresAt\") || 0);",
+      "if (!pm.collectionVariables.get(\"accessToken\") || Date.now() > exp - 30000) {",
+      "  pm.sendRequest({",
+      "    url: pm.environment.get(\"baseUrl\") + \"/auth/token\",",
+      "    method: \"POST\",",
+      "    header: { \"Content-Type\": \"application/json\" },",
+      "    body: { mode: \"raw\", raw: JSON.stringify({",
+      "      client_id: pm.environment.get(\"clientId\"),",
+      "      client_secret: pm.environment.get(\"clientSecret\") }) }",
+      "  }, function (err, res) {",
+      "    if (err || res.code !== 200) { console.error(\"token fetch failed\", err || res.code); return; }",
+      "    const body = res.json();",
+      "    pm.collectionVariables.set(\"accessToken\", body.access_token);",
+      "    pm.collectionVariables.set(\"tokenExpiresAt\", Date.now() + body.expires_in * 1000);",
+      "  });",
+      "}"
+     ],
+     "_lastExecutionId": "a703b829-b740-4052-b907-817aaf97b0c4"
+    }
+   }
+  ],
+  "variable": [
+   {
+    "type": "any",
+    "value": "",
+    "key": "accessToken"
+   },
+   {
+    "type": "any",
+    "value": "0",
+    "key": "tokenExpiresAt"
+   },
+   {
+    "type": "any",
+    "value": "",
+    "key": "viewerToken"
+   },
+   {
+    "type": "any",
+    "value": "",
+    "key": "expiredToken"
+   }
+  ],
+  "info": {
+   "_postman_id": "30681f43-92c1-5b6c-b6e5-5223ba8f2d81",
+   "name": "MobilityTrack API (fictional) - Tier 1.5 regression",
+   "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+   "description": {
+    "content": "Regression and negative tests for the MobilityTrack support lab. Synthetic data only.",
+    "type": "text/plain"
+   }
+  }
+ },
+ "environment": {
+  "_": {
+   "postman_variable_scope": "environment"
+  },
+  "id": "71fa7186-b143-5b17-a0ff-7a05fc294c73",
+  "name": "MobilityTrack local",
+  "values": [
+   {
+    "type": "any",
+    "value": "http://127.0.0.1:8100",
+    "key": "baseUrl"
+   },
+   {
+    "type": "any",
+    "value": "ald-admin",
+    "key": "clientId"
+   },
+   {
+    "type": "any",
+    "value": "ald-admin-demo",
+    "key": "clientSecret"
+   },
+   {
+    "type": "any",
+    "value": "ald-viewer",
+    "key": "viewerClientId"
+   },
+   {
+    "type": "any",
+    "value": "ald-viewer-demo",
+    "key": "viewerClientSecret"
+   },
+   {
+    "type": "any",
+    "value": "ALD",
+    "key": "ownFirm"
+   },
+   {
+    "type": "any",
+    "value": "BRM",
+    "key": "otherFirm"
+   },
+   {
+    "type": "any",
+    "value": "E00003",
+    "key": "ownEmployeeId"
+   },
+   {
+    "type": "any",
+    "value": "E00002",
+    "key": "otherFirmEmployeeId"
+   }
+  ]
+ },
+ "globals": {
+  "id": "be56c088-2d2e-4d15-b9e5-31bb1928ee10",
+  "values": []
+ },
+ "run": {
+  "stats": {
+   "iterations": {
+    "total": 1,
+    "pending": 0,
+    "failed": 0
+   },
+   "items": {
+    "total": 4,
+    "pending": 0,
+    "failed": 0
+   },
+   "scripts": {
+    "total": 8,
+    "pending": 0,
+    "failed": 0
+   },
+   "prerequests": {
+    "total": 4,
+    "pending": 0,
+    "failed": 0
+   },
+   "requests": {
+    "total": 5,
+    "pending": 0,
+    "failed": 0
+   },
+   "tests": {
+    "total": 4,
+    "pending": 0,
+    "failed": 0
+   },
+   "assertions": {
+    "total": 10,
+    "pending": 0,
+    "failed": 0
+   },
+   "testScripts": {
+    "total": 4,
+    "pending": 0,
+    "failed": 0
+   },
+   "prerequestScripts": {
+    "total": 4,
+    "pending": 0,
+    "failed": 0
+   }
+  },
+  "timings": {
+   "responseAverage": 24.8,
+   "responseMin": 4,
+   "responseMax": 65,
+   "responseSd": 21.976350925483516,
+   "dnsAverage": 0,
+   "dnsMin": 0,
+   "dnsMax": 0,
+   "dnsSd": 0,
+   "firstByteAverage": 0,
+   "firstByteMin": 0,
+   "firstByteMax": 0,
+   "firstByteSd": 0,
+   "started": 1796904512963,
+   "completed": 1796904513429
+  },
+  "executions": [
+   {
+    "cursor": {
+     "position": 0,
+     "iteration": 0,
+     "length": 4,
+     "cycles": 1,
+     "empty": false,
+     "eof": false,
+     "bof": true,
+     "cr": false,
+     "ref": "b6c2ca84-09cb-4f7c-aafd-4996f7a161e7",
+     "httpRequestId": "99c104d9-2727-465a-8d3f-9e8defbab97a"
+    },
+    "item": {
+     "id": "6de6b5f6-5a72-5ea0-b9fe-f2cc7a0bbc64",
+     "name": "Create travel - ISO 8601 dates",
+     "request": {
+      "url": {
+       "path": [
+        "travel"
+       ],
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "query": [],
+       "variable": []
+      },
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "method": "POST",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"employee_id\": \"{{ownEmployeeId}}\",\n  \"country\": \"SG\",\n  \"start_date\": \"2026-12-20\",\n  \"end_date\": \"2026-12-21\",\n  \"purpose\": \"newman regression\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      },
+      "auth": {
+       "type": "noauth",
+       "noauth": []
+      }
+     },
+     "response": [],
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "id": "94b1287a-b538-4acf-b54a-1506176798b0",
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+         "pm.test(\"record schema\", () => pm.response.to.have.jsonSchema({",
+         "  type: \"object\", required: [\"record_id\", \"firm_id\", \"employee_id\", \"country\", \"start_date\", \"end_date\"] }));",
+         "pm.test(\"firm taken from token\", () => pm.expect(pm.response.json().firm_id).to.eql(pm.environment.get(\"ownFirm\")));"
+        ],
+        "_lastExecutionId": "9078d98d-c825-43f7-b50a-8ce2277084c8"
+       }
+      }
+     ]
+    },
+    "request": {
+     "url": {
+      "protocol": "http",
+      "port": "8100",
+      "path": [
+       "travel"
+      ],
+      "host": [
+       "127",
+       "0",
+       "0",
+       "1"
+      ],
+      "query": [],
+      "variable": []
+     },
+     "header": [
+      {
+       "key": "Content-Type",
+       "value": "application/json"
+      },
+      {
+       "key": "Authorization",
+       "value": "Bearer eyJzdWIiOiJhbGQtYWRtaW4iLCJmaXJtX2lkIjoiQUxEIiwicm9sZSI6ImZpcm1fYWRtaW4iLCJpYXQiOjE3OTY5MDQ1MTIsImV4cCI6MTc5NjkwODExMn0.4MhAQVrRr8-89V6Qc89PEcLnbZQukIwsS-mhPkRcV_8"
+      },
+      {
+       "key": "User-Agent",
+       "value": "PostmanRuntime/7.39.1",
+       "system": true
+      },
+      {
+       "key": "Accept",
+       "value": "*/*",
+       "system": true
+      },
+      {
+       "key": "Cache-Control",
+       "value": "no-cache",
+       "system": true
+      },
+      {
+       "key": "Postman-Token",
+       "value": "7d34b82e-0533-480a-83d9-93cb8ca82044",
+       "system": true
+      },
+      {
+       "key": "Host",
+       "value": "127.0.0.1:8100",
+       "system": true
+      },
+      {
+       "key": "Accept-Encoding",
+       "value": "gzip, deflate, br",
+       "system": true
+      },
+      {
+       "key": "Connection",
+       "value": "keep-alive",
+       "system": true
+      },
+      {
+       "key": "Content-Length",
+       "value": "140",
+       "system": true
+      }
+     ],
+     "method": "POST",
+     "body": {
+      "mode": "raw",
+      "raw": "{\n  \"employee_id\": \"E00003\",\n  \"country\": \"SG\",\n  \"start_date\": \"2026-12-20\",\n  \"end_date\": \"2026-12-21\",\n  \"purpose\": \"newman regression\"\n}",
+      "options": {
+       "raw": {
+        "language": "json"
+       }
+      }
+     },
+     "auth": {
+      "type": "noauth",
+      "noauth": []
+     }
+    },
+    "response": {
+     "id": "c8862364-9a2a-42a0-92c8-006e3f36614f",
+     "status": "Created",
+     "code": 201,
+     "header": [
+      {
+       "key": "date",
+       "value": "Thu, 10 Dec 2026 12:08:31 GMT"
+      },
+      {
+       "key": "server",
+       "value": "uvicorn"
+      },
+      {
+       "key": "content-length",
+       "value": "274"
+      },
+      {
+       "key": "content-type",
+       "value": "application/json"
+      },
+      {
+       "key": "x-request-id",
+       "value": "b1b56fc63255470d"
+      }
+     ],
+     "stream": {
+      "omitted_bytes": 274
+     },
+     "cookie": [],
+     "responseTime": 27,
+     "responseSize": 274
+    },
+    "id": "6de6b5f6-5a72-5ea0-b9fe-f2cc7a0bbc64",
+    "assertions": [
+     {
+      "assertion": "status 201",
+      "skipped": false
+     },
+     {
+      "assertion": "record schema",
+      "skipped": false
+     },
+     {
+      "assertion": "firm taken from token",
+      "skipped": false
+     }
+    ]
+   },
+   {
+    "cursor": {
+     "position": 0,
+     "iteration": 0,
+     "length": 4,
+     "cycles": 1,
+     "empty": false,
+     "eof": false,
+     "bof": true,
+     "cr": false,
+     "ref": "b6c2ca84-09cb-4f7c-aafd-4996f7a161e7",
+     "httpRequestId": "99c104d9-2727-465a-8d3f-9e8defbab97a"
+    },
+    "item": {
+     "id": "6de6b5f6-5a72-5ea0-b9fe-f2cc7a0bbc64",
+     "name": "Create travel - ISO 8601 dates",
+     "request": {
+      "url": {
+       "path": [
+        "travel"
+       ],
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "query": [],
+       "variable": []
+      },
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "method": "POST",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"employee_id\": \"{{ownEmployeeId}}\",\n  \"country\": \"SG\",\n  \"start_date\": \"2026-12-20\",\n  \"end_date\": \"2026-12-21\",\n  \"purpose\": \"newman regression\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      },
+      "auth": {
+       "type": "noauth",
+       "noauth": []
+      }
+     },
+     "response": [],
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "id": "94b1287a-b538-4acf-b54a-1506176798b0",
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+         "pm.test(\"record schema\", () => pm.response.to.have.jsonSchema({",
+         "  type: \"object\", required: [\"record_id\", \"firm_id\", \"employee_id\", \"country\", \"start_date\", \"end_date\"] }));",
+         "pm.test(\"firm taken from token\", () => pm.expect(pm.response.json().firm_id).to.eql(pm.environment.get(\"ownFirm\")));"
+        ],
+        "_lastExecutionId": "9078d98d-c825-43f7-b50a-8ce2277084c8"
+       }
+      }
+     ]
+    },
+    "request": {
+     "url": {
+      "protocol": "http",
+      "port": "8100",
+      "path": [
+       "travel"
+      ],
+      "host": [
+       "127",
+       "0",
+       "0",
+       "1"
+      ],
+      "query": [],
+      "variable": []
+     },
+     "header": [
+      {
+       "key": "Content-Type",
+       "value": "application/json"
+      },
+      {
+       "key": "Authorization",
+       "value": "Bearer eyJzdWIiOiJhbGQtYWRtaW4iLCJmaXJtX2lkIjoiQUxEIiwicm9sZSI6ImZpcm1fYWRtaW4iLCJpYXQiOjE3OTY5MDQ1MTIsImV4cCI6MTc5NjkwODExMn0.4MhAQVrRr8-89V6Qc89PEcLnbZQukIwsS-mhPkRcV_8"
+      },
+      {
+       "key": "User-Agent",
+       "value": "PostmanRuntime/7.39.1",
+       "system": true
+      },
+      {
+       "key": "Accept",
+       "value": "*/*",
+       "system": true
+      },
+      {
+       "key": "Cache-Control",
+       "value": "no-cache",
+       "system": true
+      },
+      {
+       "key": "Postman-Token",
+       "value": "7d34b82e-0533-480a-83d9-93cb8ca82044",
+       "system": true
+      },
+      {
+       "key": "Host",
+       "value": "127.0.0.1:8100",
+       "system": true
+      },
+      {
+       "key": "Accept-Encoding",
+       "value": "gzip, deflate, br",
+       "system": true
+      },
+      {
+       "key": "Connection",
+       "value": "keep-alive",
+       "system": true
+      },
+      {
+       "key": "Content-Length",
+       "value": "140",
+       "system": true
+      }
+     ],
+     "method": "POST",
+     "body": {
+      "mode": "raw",
+      "raw": "{\n  \"employee_id\": \"E00003\",\n  \"country\": \"SG\",\n  \"start_date\": \"2026-12-20\",\n  \"end_date\": \"2026-12-21\",\n  \"purpose\": \"newman regression\"\n}",
+      "options": {
+       "raw": {
+        "language": "json"
+       }
+      }
+     },
+     "auth": {
+      "type": "noauth",
+      "noauth": []
+     }
+    },
+    "response": {
+     "id": "c8862364-9a2a-42a0-92c8-006e3f36614f",
+     "status": "Created",
+     "code": 201,
+     "header": [
+      {
+       "key": "date",
+       "value": "Thu, 10 Dec 2026 12:08:31 GMT"
+      },
+      {
+       "key": "server",
+       "value": "uvicorn"
+      },
+      {
+       "key": "content-length",
+       "value": "274"
+      },
+      {
+       "key": "content-type",
+       "value": "application/json"
+      },
+      {
+       "key": "x-request-id",
+       "value": "b1b56fc63255470d"
+      }
+     ],
+     "stream": {
+      "omitted_bytes": 274
+     },
+     "cookie": [],
+     "responseTime": 27,
+     "responseSize": 274
+    },
+    "id": "6de6b5f6-5a72-5ea0-b9fe-f2cc7a0bbc64",
+    "assertions": [
+     {
+      "assertion": "status 201",
+      "skipped": false
+     },
+     {
+      "assertion": "record schema",
+      "skipped": false
+     },
+     {
+      "assertion": "firm taken from token",
+      "skipped": false
+     }
+    ]
+   },
+   {
+    "cursor": {
+     "ref": "cb875015-453b-45df-a207-15e1a9536f61",
+     "length": 4,
+     "cycles": 1,
+     "position": 1,
+     "iteration": 0,
+     "httpRequestId": "68ecb193-700a-475b-bd4f-b00c5d037096"
+    },
+    "item": {
+     "id": "ab056ae7-6468-5420-9716-7d863cabd0ea",
+     "name": "Create travel - partner DD-MM-YYYY dates normalised (INC-002)",
+     "request": {
+      "url": {
+       "path": [
+        "travel"
+       ],
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "query": [],
+       "variable": []
+      },
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "method": "POST",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"employee_id\": \"{{ownEmployeeId}}\",\n  \"country\": \"DE\",\n  \"start_date\": \"26-12-2026\",\n  \"end_date\": \"27-12-2026\",\n  \"purpose\": \"partner feed format\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      },
+      "auth": {
+       "type": "noauth",
+       "noauth": []
+      }
+     },
+     "response": [],
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "id": "c60ddc4d-29a9-4f81-bf39-b06c2fee9b9a",
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201 for partner date format\", () => pm.response.to.have.status(201));",
+         "pm.test(\"dates normalised to ISO 8601\", () => {",
+         "  pm.expect(pm.response.json().start_date).to.eql(\"2026-12-26\");",
+         "  pm.expect(pm.response.json().end_date).to.eql(\"2026-12-27\");",
+         "});"
+        ],
+        "_lastExecutionId": "478e9b72-a908-47bf-9985-ecc036c60a09"
+       }
+      }
+     ]
+    },
+    "request": {
+     "url": {
+      "protocol": "http",
+      "port": "8100",
+      "path": [
+       "travel"
+      ],
+      "host": [
+       "127",
+       "0",
+       "0",
+       "1"
+      ],
+      "query": [],
+      "variable": []
+     },
+     "header": [
+      {
+       "key": "Content-Type",
+       "value": "application/json"
+      },
+      {
+       "key": "Authorization",
+       "value": "Bearer eyJzdWIiOiJhbGQtYWRtaW4iLCJmaXJtX2lkIjoiQUxEIiwicm9sZSI6ImZpcm1fYWRtaW4iLCJpYXQiOjE3OTY5MDQ1MTIsImV4cCI6MTc5NjkwODExMn0.4MhAQVrRr8-89V6Qc89PEcLnbZQukIwsS-mhPkRcV_8"
+      },
+      {
+       "key": "User-Agent",
+       "value": "PostmanRuntime/7.39.1",
+       "system": true
+      },
+      {
+       "key": "Accept",
+       "value": "*/*",
+       "system": true
+      },
+      {
+       "key": "Cache-Control",
+       "value": "no-cache",
+       "system": true
+      },
+      {
+       "key": "Postman-Token",
+       "value": "00750e41-26e2-4f71-8a8b-b56f0f49cf57",
+       "system": true
+      },
+      {
+       "key": "Host",
+       "value": "127.0.0.1:8100",
+       "system": true
+      },
+      {
+       "key": "Accept-Encoding",
+       "value": "gzip, deflate, br",
+       "system": true
+      },
+      {
+       "key": "Connection",
+       "value": "keep-alive",
+       "system": true
+      },
+      {
+       "key": "Content-Length",
+       "value": "142",
+       "system": true
+      }
+     ],
+     "method": "POST",
+     "body": {
+      "mode": "raw",
+      "raw": "{\n  \"employee_id\": \"E00003\",\n  \"country\": \"DE\",\n  \"start_date\": \"26-12-2026\",\n  \"end_date\": \"27-12-2026\",\n  \"purpose\": \"partner feed format\"\n}",
+      "options": {
+       "raw": {
+        "language": "json"
+       }
+      }
+     },
+     "auth": {
+      "type": "noauth",
+      "noauth": []
+     }
+    },
+    "response": {
+     "id": "d604353c-dee8-448e-90cc-e28e7085054a",
+     "status": "Created",
+     "code": 201,
+     "header": [
+      {
+       "key": "date",
+       "value": "Thu, 10 Dec 2026 12:08:33 GMT"
+      },
+      {
+       "key": "server",
+       "value": "uvicorn"
+      },
+      {
+       "key": "content-length",
+       "value": "276"
+      },
+      {
+       "key": "content-type",
+       "value": "application/json"
+      },
+      {
+       "key": "x-request-id",
+       "value": "ad60f4522f7e47b9"
+      }
+     ],
+     "stream": {
+      "omitted_bytes": 276
+     },
+     "cookie": [],
+     "responseTime": 65,
+     "responseSize": 276
+    },
+    "id": "ab056ae7-6468-5420-9716-7d863cabd0ea",
+    "assertions": [
+     {
+      "assertion": "status 201 for partner date format",
+      "skipped": false
+     },
+     {
+      "assertion": "dates normalised to ISO 8601",
+      "skipped": false
+     }
+    ]
+   },
+   {
+    "cursor": {
+     "ref": "c65c5afc-f779-4b15-bf9b-77639f2f0372",
+     "length": 4,
+     "cycles": 1,
+     "position": 2,
+     "iteration": 0,
+     "httpRequestId": "93d8b882-5fcf-4029-948c-f9d1d909b9d0"
+    },
+    "item": {
+     "id": "3e746b79-4ed6-5b3a-b706-c509490a715a",
+     "name": "Create travel - invalid date returns 422",
+     "request": {
+      "url": {
+       "path": [
+        "travel"
+       ],
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "query": [],
+       "variable": []
+      },
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "method": "POST",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"employee_id\": \"{{ownEmployeeId}}\",\n  \"country\": \"DE\",\n  \"start_date\": \"2026-13-45\",\n  \"end_date\": \"2026-12-27\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      },
+      "auth": {
+       "type": "noauth",
+       "noauth": []
+      }
+     },
+     "response": [],
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "id": "b5b2596e-aec9-40d5-afeb-af89004c692c",
+        "type": "text/javascript",
+        "exec": [
+         "const errorSchema = {",
+         "  type: \"object\", required: [\"error\"],",
+         "  properties: { error: { type: \"object\", required: [\"code\", \"message\", \"request_id\"],",
+         "    properties: { code: { type: \"string\" }, message: { type: \"string\" }, request_id: { type: \"string\" } } } }",
+         "};",
+         "",
+         "pm.test(\"status 422\", () => pm.response.to.have.status(422));",
+         "pm.test(\"code VALIDATION_DATE_FORMAT\", () => pm.expect(pm.response.json().error.code).to.eql(\"VALIDATION_DATE_FORMAT\"));",
+         "pm.test(\"error schema\", () => pm.response.to.have.jsonSchema(errorSchema));"
+        ],
+        "_lastExecutionId": "fb5b3b3f-3432-4950-a6eb-d02ef5cbcc14"
+       }
+      }
+     ]
+    },
+    "request": {
+     "url": {
+      "protocol": "http",
+      "port": "8100",
+      "path": [
+       "travel"
+      ],
+      "host": [
+       "127",
+       "0",
+       "0",
+       "1"
+      ],
+      "query": [],
+      "variable": []
+     },
+     "header": [
+      {
+       "key": "Content-Type",
+       "value": "application/json"
+      },
+      {
+       "key": "Authorization",
+       "value": "Bearer eyJzdWIiOiJhbGQtYWRtaW4iLCJmaXJtX2lkIjoiQUxEIiwicm9sZSI6ImZpcm1fYWRtaW4iLCJpYXQiOjE3OTY5MDQ1MTIsImV4cCI6MTc5NjkwODExMn0.4MhAQVrRr8-89V6Qc89PEcLnbZQukIwsS-mhPkRcV_8"
+      },
+      {
+       "key": "User-Agent",
+       "value": "PostmanRuntime/7.39.1",
+       "system": true
+      },
+      {
+       "key": "Accept",
+       "value": "*/*",
+       "system": true
+      },
+      {
+       "key": "Cache-Control",
+       "value": "no-cache",
+       "system": true
+      },
+      {
+       "key": "Postman-Token",
+       "value": "0f73160a-bdff-481e-9051-9b4e192d51e5",
+       "system": true
+      },
+      {
+       "key": "Host",
+       "value": "127.0.0.1:8100",
+       "system": true
+      },
+      {
+       "key": "Accept-Encoding",
+       "value": "gzip, deflate, br",
+       "system": true
+      },
+      {
+       "key": "Connection",
+       "value": "keep-alive",
+       "system": true
+      },
+      {
+       "key": "Content-Length",
+       "value": "106",
+       "system": true
+      }
+     ],
+     "method": "POST",
+     "body": {
+      "mode": "raw",
+      "raw": "{\n  \"employee_id\": \"E00003\",\n  \"country\": \"DE\",\n  \"start_date\": \"2026-13-45\",\n  \"end_date\": \"2026-12-27\"\n}",
+      "options": {
+       "raw": {
+        "language": "json"
+       }
+      }
+     },
+     "auth": {
+      "type": "noauth",
+      "noauth": []
+     }
+    },
+    "response": {
+     "id": "5f023333-f6a1-4cb8-ba72-28c8d849b34f",
+     "status": "Unprocessable Entity",
+     "code": 422,
+     "header": [
+      {
+       "key": "date",
+       "value": "Thu, 10 Dec 2026 12:08:33 GMT"
+      },
+      {
+       "key": "server",
+       "value": "uvicorn"
+      },
+      {
+       "key": "content-length",
+       "value": "152"
+      },
+      {
+       "key": "content-type",
+       "value": "application/json"
+      },
+      {
+       "key": "x-request-id",
+       "value": "3085c6b5f2ec476f"
+      }
+     ],
+     "stream": {
+      "omitted_bytes": 152
+     },
+     "cookie": [],
+     "responseTime": 6,
+     "responseSize": 152
+    },
+    "id": "3e746b79-4ed6-5b3a-b706-c509490a715a",
+    "assertions": [
+     {
+      "assertion": "status 422",
+      "skipped": false
+     },
+     {
+      "assertion": "code VALIDATION_DATE_FORMAT",
+      "skipped": false
+     },
+     {
+      "assertion": "error schema",
+      "skipped": false
+     }
+    ]
+   },
+   {
+    "cursor": {
+     "ref": "6ad8a590-a8f2-48f0-860d-6f61341d8047",
+     "length": 4,
+     "cycles": 1,
+     "position": 3,
+     "iteration": 0,
+     "httpRequestId": "bff9323f-435f-4001-98d4-577dc9f233bd"
+    },
+    "item": {
+     "id": "0a5e6af0-3ccb-5cec-b3c9-79fca39494a5",
+     "name": "Create travel - end before start returns 422",
+     "request": {
+      "url": {
+       "path": [
+        "travel"
+       ],
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "query": [],
+       "variable": []
+      },
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "method": "POST",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"employee_id\": \"{{ownEmployeeId}}\",\n  \"country\": \"DE\",\n  \"start_date\": \"2026-12-27\",\n  \"end_date\": \"2026-12-20\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      },
+      "auth": {
+       "type": "noauth",
+       "noauth": []
+      }
+     },
+     "response": [],
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "id": "de970009-5685-4cb2-9e72-2f4fa2548b3d",
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 422\", () => pm.response.to.have.status(422));",
+         "pm.test(\"code VALIDATION_TRIP_LENGTH\", () => pm.expect(pm.response.json().error.code).to.eql(\"VALIDATION_TRIP_LENGTH\"));"
+        ],
+        "_lastExecutionId": "825bafb5-092d-48e4-9539-51f6808329b8"
+       }
+      }
+     ]
+    },
+    "request": {
+     "url": {
+      "protocol": "http",
+      "port": "8100",
+      "path": [
+       "travel"
+      ],
+      "host": [
+       "127",
+       "0",
+       "0",
+       "1"
+      ],
+      "query": [],
+      "variable": []
+     },
+     "header": [
+      {
+       "key": "Content-Type",
+       "value": "application/json"
+      },
+      {
+       "key": "Authorization",
+       "value": "Bearer eyJzdWIiOiJhbGQtYWRtaW4iLCJmaXJtX2lkIjoiQUxEIiwicm9sZSI6ImZpcm1fYWRtaW4iLCJpYXQiOjE3OTY5MDQ1MTIsImV4cCI6MTc5NjkwODExMn0.4MhAQVrRr8-89V6Qc89PEcLnbZQukIwsS-mhPkRcV_8"
+      },
+      {
+       "key": "User-Agent",
+       "value": "PostmanRuntime/7.39.1",
+       "system": true
+      },
+      {
+       "key": "Accept",
+       "value": "*/*",
+       "system": true
+      },
+      {
+       "key": "Cache-Control",
+       "value": "no-cache",
+       "system": true
+      },
+      {
+       "key": "Postman-Token",
+       "value": "6cb67c5a-9f45-449d-a516-1d114db224f8",
+       "system": true
+      },
+      {
+       "key": "Host",
+       "value": "127.0.0.1:8100",
+       "system": true
+      },
+      {
+       "key": "Accept-Encoding",
+       "value": "gzip, deflate, br",
+       "system": true
+      },
+      {
+       "key": "Connection",
+       "value": "keep-alive",
+       "system": true
+      },
+      {
+       "key": "Content-Length",
+       "value": "106",
+       "system": true
+      }
+     ],
+     "method": "POST",
+     "body": {
+      "mode": "raw",
+      "raw": "{\n  \"employee_id\": \"E00003\",\n  \"country\": \"DE\",\n  \"start_date\": \"2026-12-27\",\n  \"end_date\": \"2026-12-20\"\n}",
+      "options": {
+       "raw": {
+        "language": "json"
+       }
+      }
+     },
+     "auth": {
+      "type": "noauth",
+      "noauth": []
+     }
+    },
+    "response": {
+     "id": "5727ba14-a2f1-4468-bae0-9b13d2a9ada1",
+     "status": "Unprocessable Entity",
+     "code": 422,
+     "header": [
+      {
+       "key": "date",
+       "value": "Thu, 10 Dec 2026 12:08:33 GMT"
+      },
+      {
+       "key": "server",
+       "value": "uvicorn"
+      },
+      {
+       "key": "content-length",
+       "value": "117"
+      },
+      {
+       "key": "content-type",
+       "value": "application/json"
+      },
+      {
+       "key": "x-request-id",
+       "value": "85f5c7e1f84e46f6"
+      }
+     ],
+     "stream": {
+      "omitted_bytes": 117
+     },
+     "cookie": [],
+     "responseTime": 4,
+     "responseSize": 117
+    },
+    "id": "0a5e6af0-3ccb-5cec-b3c9-79fca39494a5",
+    "assertions": [
+     {
+      "assertion": "status 422",
+      "skipped": false
+     },
+     {
+      "assertion": "code VALIDATION_TRIP_LENGTH",
+      "skipped": false
+     }
+    ]
+   }
+  ],
+  "transfers": {
+   "responseTotal": 1077
+  },
+  "failures": [],
+  "error": null
+ }
+}

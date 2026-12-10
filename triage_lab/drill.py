@@ -127,7 +127,22 @@ def newman(folder: str | None, out: Path, label: str) -> dict:
     return newman_stats(json_out)
 
 
+def slim_newman_export(json_out: Path) -> None:
+    """Drop raw response bodies from a newman JSON export (keeps stats, assertions, failures).
+
+    The faulted INC-005 run returns tens of MB of leaked report rows; evidence keeps the
+    counts and status codes, not the bodies.
+    """
+    data = json.loads(json_out.read_text(encoding="utf-8"))
+    for ex in data.get("run", {}).get("executions", []):
+        resp = ex.get("response") or {}
+        if "stream" in resp:
+            resp["stream"] = {"omitted_bytes": len(resp["stream"].get("data", []))}
+    json_out.write_text(json.dumps(data, indent=1), encoding="utf-8")
+
+
 def newman_stats(json_out: Path) -> dict:
+    slim_newman_export(json_out)
     run = json.loads(json_out.read_text(encoding="utf-8"))["run"]
     st = run["stats"]
     failures = [{"item": f["source"]["name"], "assertion": f["error"].get("test") or f["error"].get("name"),

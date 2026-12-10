@@ -1,0 +1,53 @@
+{
+  "incident": "INC-001",
+  "detected_via": "CloudWatch Logs filter_log_events",
+  "before": {
+    "traffic": {
+      "integration_requests": 40,
+      "integration_2xx": 0,
+      "portal_requests": 40,
+      "portal_2xx": 40
+    },
+    "auth_invalid_scheme_401": 40,
+    "by_client": {
+      "unknown": 40
+    }
+  },
+  "after": {
+    "traffic": {
+      "integration_requests": 40,
+      "integration_2xx": 40,
+      "portal_requests": 40,
+      "portal_2xx": 40
+    },
+    "auth_invalid_scheme_401": 0
+  },
+  "validation_passed": true,
+  "timeline": [
+    {
+      "step": "fault_enabled",
+      "at": "2026-12-10T12:08:11Z",
+      "t_plus_s": 0.0,
+      "note": "deploy build with INJECT_FAULTS=INC-001"
+    },
+    {
+      "step": "detected",
+      "at": "2026-12-10T12:08:16Z",
+      "t_plus_s": 5.6,
+      "note": "CloudWatch Logs filter: 40 x 401 AUTH_INVALID_SCHEME"
+    },
+    {
+      "step": "fix_applied",
+      "at": "2026-12-10T12:08:17Z",
+      "t_plus_s": 6.5,
+      "note": "rollback to fixed build: case-insensitive scheme check"
+    },
+    {
+      "step": "validated",
+      "at": "2026-12-10T12:08:23Z",
+      "t_plus_s": 12.2,
+      "note": "401 AUTH_INVALID_SCHEME after fix: 0"
+    }
+  ],
+  "automated_drill_seconds": 12.2
+}

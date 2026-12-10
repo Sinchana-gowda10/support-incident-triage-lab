@@ -1,0 +1,38 @@
+{
+  "INC-001": {
+    "validation_passed": true,
+    "automated_drill_seconds": 12.2,
+    "detected_via": "CloudWatch Logs filter_log_events",
+    "run_at": "2026-12-10T12:08:23Z"
+  },
+  "INC-002": {
+    "validation_passed": true,
+    "automated_drill_seconds": 13.2,
+    "detected_via": "newman (Postman collection) + CloudWatch Logs",
+    "run_at": "2026-12-10T12:08:36Z"
+  },
+  "INC-003": {
+    "validation_passed": true,
+    "automated_drill_seconds": 34.2,
+    "detected_via": "PostgreSQL validation SQL + Athena-style SQL (DuckDB) over S3",
+    "run_at": "2026-12-10T12:09:24Z"
+  },
+  "INC-004": {
+    "validation_passed": true,
+    "automated_drill_seconds": 13.6,
+    "detected_via": "Playwright (headless Chromium) console + network capture",
+    "run_at": "2026-12-10T12:09:38Z"
+  },
+  "INC-005": {
+    "validation_passed": true,
+    "automated_drill_seconds": 87.6,
+    "detected_via": "newman negative tests + CloudWatch Logs (cross_firm_rows field)",
+    "run_at": "2026-12-10T12:11:05Z"
+  },
+  "INC-006": {
+    "validation_passed": true,
+    "automated_drill_seconds": 317.6,
+    "detected_via": "latency measurement + Athena-style p95 query over API logs",
+    "run_at": "2026-12-10T12:16:23Z"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "matched_events": 1,
+  "partner_feed_events": 0,
+  "note": "remaining events are the deliberate invalid-date negative test (2026-13-45)",
+  "sample": [
+    {
+      "logStreamName": "2026-12-10/drill-INC-002-fixed/Innoventes-20576",
+      "level": "WARN",
+      "request_id": "3085c6b5f2ec476f",
+      "method": "POST",
+      "route": "/travel",
+      "status": 422,
+      "latency_ms": 1.91,
+      "firm_id": "ALD",
+      "client_id": "ald-admin",
+      "error_code": "VALIDATION_DATE_FORMAT",
+      "user_agent": "PostmanRuntime/7.39.1",
+      "faults": [],
+      "ts": "2026-12-10T12:08:33.309Z",
+      "instance": "drill-INC-002-fixed"
+    }
+  ]
+}

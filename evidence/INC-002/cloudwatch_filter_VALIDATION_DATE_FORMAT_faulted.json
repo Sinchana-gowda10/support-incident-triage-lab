@@ -1,0 +1,97 @@
+{
+  "filterPattern": "\"VALIDATION_DATE_FORMAT\"",
+  "matched_events": 32,
+  "partner_feed_events": 30,
+  "sample": [
+    {
+      "logStreamName": "2026-12-10/drill-INC-002-faulted/Innoventes-17136",
+      "level": "WARN",
+      "request_id": "bb5c2f47df75459b",
+      "method": "POST",
+      "route": "/travel",
+      "status": 422,
+      "latency_ms": 2.01,
+      "firm_id": "CDP",
+      "client_id": "cdp-hr-feed",
+      "error_code": "VALIDATION_DATE_FORMAT",
+      "user_agent": "python-requests/2.34.2",
+      "faults": [
+        "INC-002"
+      ],
+      "ts": "2026-12-10T12:08:24.347Z",
+      "instance": "drill-INC-002-faulted"
+    },
+    {
+      "logStreamName": "2026-12-10/drill-INC-002-faulted/Innoventes-17136",
+      "level": "WARN",
+      "request_id": "c9b93ed17afc4775",
+      "method": "POST",
+      "route": "/travel",
+      "status": 422,
+      "latency_ms": 0.77,
+      "firm_id": "CDP",
+      "client_id": "cdp-hr-feed",
+      "error_code": "VALIDATION_DATE_FORMAT",
+      "user_agent": "python-requests/2.34.2",
+      "faults": [
+        "INC-002"
+      ],
+      "ts": "2026-12-10T12:08:24.351Z",
+      "instance": "drill-INC-002-faulted"
+    },
+    {
+      "logStreamName": "2026-12-10/drill-INC-002-faulted/Innoventes-17136",
+      "level": "WARN",
+      "request_id": "58d51b135136444d",
+      "method": "POST",
+      "route": "/travel",
+      "status": 422,
+      "latency_ms": 1.05,
+      "firm_id": "CDP",
+      "client_id": "cdp-hr-feed",
+      "error_code": "VALIDATION_DATE_FORMAT",
+      "user_agent": "python-requests/2.34.2",
+      "faults": [
+        "INC-002"
+      ],
+      "ts": "2026-12-10T12:08:24.353Z",
+      "instance": "drill-INC-002-faulted"
+    },
+    {
+      "logStreamName": "2026-12-10/drill-INC-002-faulted/Innoventes-17136",
+      "level": "WARN",
+      "request_id": "1db8bdf154cc497d",
+      "method": "POST",
+      "route": "/travel",
+      "status": 422,
+      "latency_ms": 0.73,
+      "firm_id": "CDP",
+      "client_id": "cdp-hr-feed",
+      "error_code": "VALIDATION_DATE_FORMAT",
+      "user_agent": "python-requests/2.34.2",
+      "faults": [
+        "INC-002"
+      ],
+      "ts": "2026-12-10T12:08:24.356Z",
+      "instance": "drill-INC-002-faulted"
+    },
+    {
+      "logStreamName": "2026-12-10/drill-INC-002-faulted/Innoventes-17136",
+      "level": "WARN",
+      "request_id": "a9801a39111841e0",
+      "method": "POST",
+      "route": "/travel",
+      "status": 422,
+      "latency_ms": 0.71,
+      "firm_id": "CDP",
+      "client_id": "cdp-hr-feed",
+      "error_code": "VALIDATION_DATE_FORMAT",
+      "user_agent": "python-requests/2.34.2",
+      "faults": [
+        "INC-002"
+      ],
+      "ts": "2026-12-10T12:08:24.358Z",
+      "instance": "drill-INC-002-faulted"
+    }
+  ]
+}

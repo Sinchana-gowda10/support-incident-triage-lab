@@ -1,0 +1,120 @@
+{
+  "incident": "INC-005",
+  "detected_via": "newman negative tests + CloudWatch Logs (cross_firm_rows field)",
+  "before": {
+    "ald_admin_asks_for_BRM": {
+      "status": 200,
+      "rows": 4330,
+      "cross_firm_rows": 4330,
+      "cross_firm_employees": 671,
+      "error": null
+    },
+    "ald_admin_no_firm_param": {
+      "status": 200,
+      "rows": 12812,
+      "cross_firm_rows": 7678,
+      "cross_firm_employees": 1204,
+      "error": null
+    },
+    "ald_viewer_own_firm": {
+      "status": 200,
+      "rows": 12812,
+      "cross_firm_rows": 7678,
+      "cross_firm_employees": 1204,
+      "error": null
+    }
+  },
+  "after": {
+    "ald_admin_asks_for_BRM": {
+      "status": 403,
+      "rows": 0,
+      "cross_firm_rows": 0,
+      "cross_firm_employees": 0,
+      "error": "FORBIDDEN_TENANT"
+    },
+    "ald_admin_no_firm_param": {
+      "status": 200,
+      "rows": 5134,
+      "cross_firm_rows": 0,
+      "cross_firm_employees": 0,
+      "error": null
+    },
+    "ald_viewer_own_firm": {
+      "status": 403,
+      "rows": 0,
+      "cross_firm_rows": 0,
+      "cross_firm_employees": 0,
+      "error": "FORBIDDEN_ROLE"
+    }
+  },
+  "newman_before": {
+    "requests": 11,
+    "requests_failed": 0,
+    "assertions": 16,
+    "assertions_failed": 5,
+    "failures": [
+      {
+        "item": "Cross-firm report request denied (INC-005)",
+        "assertion": "status 403",
+        "message": "expected response to have status code 403 but got 200"
+      },
+      {
+        "item": "Cross-firm report request denied (INC-005)",
+        "assertion": "code FORBIDDEN_TENANT",
+        "message": "Cannot read properties of undefined (reading 'code')"
+      },
+      {
+        "item": "Cross-firm report request denied (INC-005)",
+        "assertion": "no other-firm rows in body",
+        "message": "expected [ { firm_id: 'BRM', \u2026(4) }, \u2026(4329) ] to be undefined"
+      },
+      {
+        "item": "Tier 1 viewer cannot run firm report (INC-005)",
+        "assertion": "status 403",
+        "message": "expected response to have status code 403 but got 200"
+      },
+      {
+        "item": "Tier 1 viewer cannot run firm report (INC-005)",
+        "assertion": "code FORBIDDEN_ROLE",
+        "message": "Cannot read properties of undefined (reading 'code')"
+      }
+    ]
+  },
+  "newman_after": {
+    "requests": 11,
+    "requests_failed": 0,
+    "assertions": 16,
+    "assertions_failed": 0,
+    "failures": []
+  },
+  "cross_firm_rows_exposed_before": 7678,
+  "cross_firm_rows_exposed_after": 0,
+  "validation_passed": true,
+  "timeline": [
+    {
+      "step": "fault_enabled",
+      "at": "2026-12-10T12:09:38Z",
+      "t_plus_s": 0.0,
+      "note": "deploy build without tenant filter / role check (INJECT_FAULTS=INC-005)"
+    },
+    {
+      "step": "detected",
+      "at": "2026-12-10T12:10:39Z",
+      "t_plus_s": 61.3,
+      "note": "newman Negative Tests: 5 failed; 7678 cross-firm rows returned to firm ALD"
+    },
+    {
+      "step": "fix_applied",
+      "at": "2026-12-10T12:10:40Z",
+      "t_plus_s": 62.3,
+      "note": "fixed build: tenant filter from token + firm_admin role check"
+    },
+    {
+      "step": "validated",
+      "at": "2026-12-10T12:11:05Z",
+      "t_plus_s": 87.6,
+      "note": "{\"ald_admin_asks_for_BRM\": 403, \"ald_admin_no_firm_param\": 200, \"ald_viewer_own_firm\": 403}"
+    }
+  ],
+  "automated_drill_seconds": 87.6
+}

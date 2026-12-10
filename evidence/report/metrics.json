@@ -1,0 +1,142 @@
+{
+  "generated_at": "2026-12-10T12:17:03Z",
+  "seed_manifest": {
+    "seed": 20261210,
+    "employees": 2000,
+    "travel_history_rows": 19988,
+    "daily_batches": [
+      {
+        "file": "travel_batch_20261128.csv",
+        "rows": 47
+      },
+      {
+        "file": "travel_batch_20261129.csv",
+        "rows": 41
+      },
+      {
+        "file": "travel_batch_20261130.csv",
+        "rows": 34
+      },
+      {
+        "file": "travel_batch_20261201.csv",
+        "rows": 35
+      },
+      {
+        "file": "travel_batch_20261202.csv",
+        "rows": 27
+      },
+      {
+        "file": "travel_batch_20261203.csv",
+        "rows": 20
+      },
+      {
+        "file": "travel_batch_20261204.csv",
+        "rows": 13
+      },
+      {
+        "file": "travel_batch_20261205.csv",
+        "rows": 11
+      },
+      {
+        "file": "travel_batch_20261206.csv",
+        "rows": 5
+      },
+      {
+        "file": "travel_batch_20261207.csv",
+        "rows": 3
+      }
+    ],
+    "daily_batch_rows": 236,
+    "drill_batch": {
+      "file": "travel_batch_20261208.csv",
+      "rows": 238
+    },
+    "total_travel_rows": 20462,
+    "near_threshold_employees_in_drill_batch": 33,
+    "seeded_defects": {
+      "orphan_records": 4,
+      "overlapping_trips": 6,
+      "invalid_trip_lengths": 3,
+      "cross_firm_records": 2
+    },
+    "firms": {
+      "ALD": 796,
+      "BRM": 671,
+      "CDP": 533
+    }
+  },
+  "dynamodb_items": {
+    "triage-lab-employees": 2000,
+    "triage-lab-travel": 20495,
+    "triage-lab-file-registry": 11
+  },
+  "s3_objects": {
+    "total": 24,
+    "by_prefix": {
+      "logs/api": 11,
+      "quarantine/travel": 1,
+      "raw/travel": 12
+    }
+  },
+  "cloudwatch": {
+    "log_streams": 11,
+    "log_events": 435
+  },
+  "sftp_files": {
+    "inbound": 0,
+    "processed": 12,
+    "rejected": 1
+  },
+  "replica_rows": {
+    "employees": 2000,
+    "travel_records": 20495,
+    "file_registry": 11
+  },
+  "replica_backend": "PostgreSQL 16.2 on x86_64-pc-mingw64, compiled by gcc.exe (x86_64-posix-seh-rev2, Built by MinGW-W64 project) 12.2.0, 64-bit",
+  "validation_rows": {
+    "v00_data_quality_summary": {
+      "travel_rows": 20495,
+      "duplicate_rows": 0,
+      "orphan_records": 4,
+      "overlapping_trips": 6,
+      "invalid_trip_lengths": 3,
+      "flags_183": 138,
+      "flags_183_dedup": 138,
+      "false_flags_183": 0,
+      "cross_firm_records": 2
+    },
+    "v01_duplicate_travel_records": 0,
+    "v02_orphan_travel_records": 4,
+    "v03_overlapping_trips": 6,
+    "v04_invalid_trip_lengths": 3,
+    "v05_employees_183_days": 138,
+    "v06_firm_isolation_check": 2,
+    "v07_file_redeliveries": 1
+  },
+  "athena_style": {
+    "refresh": {
+      "exported": {
+        "objects": 11,
+        "events": 435
+      },
+      "downloaded": {
+        "logs/api/": 11,
+        "raw/travel/": 12
+      }
+    },
+    "result_rows": {
+      "a01_errors_by_route": 28,
+      "a02_401_spike_by_minute": 14,
+      "a03_latency_p95_by_route": 13,
+      "a04_duplicate_file_detection": 1,
+      "a05_duplicate_booking_refs": 100,
+      "a06_validation_errors_by_client": 7
+    }
+  },
+  "sql_files": {
+    "validation": 8,
+    "fixes": 3,
+    "athena": 6
+  },
+  "seconds": 20.6
+}

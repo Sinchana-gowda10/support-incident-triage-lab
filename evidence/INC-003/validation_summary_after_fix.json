@@ -1,0 +1,11 @@
+{
+  "travel_rows": 20494,
+  "duplicate_rows": 0,
+  "orphan_records": 4,
+  "overlapping_trips": 6,
+  "invalid_trip_lengths": 3,
+  "flags_183": 138,
+  "flags_183_dedup": 138,
+  "false_flags_183": 0,
+  "cross_firm_records": 2
+}

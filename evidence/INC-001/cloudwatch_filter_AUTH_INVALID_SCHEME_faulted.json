@@ -1,0 +1,100 @@
+{
+  "filterPattern": "\"AUTH_INVALID_SCHEME\"",
+  "logGroup": "/triage-lab/api",
+  "matched_events": 40,
+  "by_client": {
+    "unknown": 40
+  },
+  "sample": [
+    {
+      "logStreamName": "2026-12-10/drill-INC-001-faulted/Innoventes-8032",
+      "level": "WARN",
+      "request_id": "a692ced7d56a4136",
+      "method": "GET",
+      "route": "/employees/{employee_id}",
+      "status": 401,
+      "latency_ms": 0.97,
+      "firm_id": null,
+      "client_id": null,
+      "error_code": "AUTH_INVALID_SCHEME",
+      "user_agent": "triage-lab-traffic/1.0",
+      "faults": [
+        "INC-001"
+      ],
+      "ts": "2026-12-10T12:08:12.121Z",
+      "instance": "drill-INC-001-faulted"
+    },
+    {
+      "logStreamName": "2026-12-10/drill-INC-001-faulted/Innoventes-8032",
+      "level": "WARN",
+      "request_id": "c507e100ac174882",
+      "method": "GET",
+      "route": "/employees/{employee_id}",
+      "status": 401,
+      "latency_ms": 0.55,
+      "firm_id": null,
+      "client_id": null,
+      "error_code": "AUTH_INVALID_SCHEME",
+      "user_agent": "triage-lab-traffic/1.0",
+      "faults": [
+        "INC-001"
+      ],
+      "ts": "2026-12-10T12:08:12.313Z",
+      "instance": "drill-INC-001-faulted"
+    },
+    {
+      "logStreamName": "2026-12-10/drill-INC-001-faulted/Innoventes-8032",
+      "level": "WARN",
+      "request_id": "5e6bd15433da49db",
+      "method": "GET",
+      "route": "/employees/{employee_id}",
+      "status": 401,
+      "latency_ms": 0.39,
+      "firm_id": null,
+      "client_id": null,
+      "error_code": "AUTH_INVALID_SCHEME",
+      "user_agent": "triage-lab-traffic/1.0",
+      "faults": [
+        "INC-001"
+      ],
+      "ts": "2026-12-10T12:08:12.345Z",
+      "instance": "drill-INC-001-faulted"
+    },
+    {
+      "logStreamName": "2026-12-10/drill-INC-001-faulted/Innoventes-8032",
+      "level": "WARN",
+      "request_id": "31b92583bf294781",
+      "method": "GET",
+      "route": "/employees/{employee_id}",
+      "status": 401,
+      "latency_ms": 0.48,
+      "firm_id": null,
+      "client_id": null,
+      "error_code": "AUTH_INVALID_SCHEME",
+      "user_agent": "triage-lab-traffic/1.0",
+      "faults": [
+        "INC-001"
+      ],
+      "ts": "2026-12-10T12:08:12.376Z",
+      "instance": "drill-INC-001-faulted"
+    },
+    {
+      "logStreamName": "2026-12-10/drill-INC-001-faulted/Innoventes-8032",
+      "level": "WARN",
+      "request_id": "f51afc29ba284053",
+      "method": "GET",
+      "route": "/employees/{employee_id}",
+      "status": 401,
+      "latency_ms": 0.45,
+      "firm_id": null,
+      "client_id": null,
+      "error_code": "AUTH_INVALID_SCHEME",
+      "user_agent": "triage-lab-traffic/1.0",
+      "faults": [
+        "INC-001"
+      ],
+      "ts": "2026-12-10T12:08:12.407Z",
+      "instance": "drill-INC-001-faulted"
+    }
+  ]
+}

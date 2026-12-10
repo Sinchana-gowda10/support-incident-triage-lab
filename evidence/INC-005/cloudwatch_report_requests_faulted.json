@@ -1,0 +1,106 @@
+{
+  "requests": 5,
+  "requests_with_cross_firm_rows": 5,
+  "sample": [
+    {
+      "logStreamName": "2026-12-10/drill-INC-005-faulted/Innoventes-5992",
+      "level": "INFO",
+      "request_id": "03f2d2872e224191",
+      "method": "GET",
+      "route": "/reports/days-in-country",
+      "status": 200,
+      "latency_ms": 5220.92,
+      "firm_id": "ALD",
+      "client_id": "ald-admin",
+      "error_code": null,
+      "user_agent": "python-requests/2.34.2",
+      "faults": [
+        "INC-005"
+      ],
+      "rows_returned": 4330,
+      "cross_firm_rows": 4330,
+      "ts": "2026-12-10T12:09:44.563Z",
+      "instance": "drill-INC-005-faulted"
+    },
+    {
+      "logStreamName": "2026-12-10/drill-INC-005-faulted/Innoventes-5992",
+      "level": "INFO",
+      "request_id": "b2d9ea84dd3449ef",
+      "method": "GET",
+      "route": "/reports/days-in-country",
+      "status": 200,
+      "latency_ms": 13822.85,
+      "firm_id": "ALD",
+      "client_id": "ald-admin",
+      "error_code": null,
+      "user_agent": "python-requests/2.34.2",
+      "faults": [
+        "INC-005"
+      ],
+      "rows_returned": 12812,
+      "cross_firm_rows": 7678,
+      "ts": "2026-12-10T12:09:58.393Z",
+      "instance": "drill-INC-005-faulted"
+    },
+    {
+      "logStreamName": "2026-12-10/drill-INC-005-faulted/Innoventes-5992",
+      "level": "INFO",
+      "request_id": "6c4b713bf48247b2",
+      "method": "GET",
+      "route": "/reports/days-in-country",
+      "status": 200,
+      "latency_ms": 14142.0,
+      "firm_id": "ALD",
+      "client_id": "ald-viewer",
+      "error_code": null,
+      "user_agent": "python-requests/2.34.2",
+      "faults": [
+        "INC-005"
+      ],
+      "rows_returned": 12812,
+      "cross_firm_rows": 7678,
+      "ts": "2026-12-10T12:10:12.547Z",
+      "instance": "drill-INC-005-faulted"
+    },
+    {
+      "logStreamName": "2026-12-10/drill-INC-005-faulted/Innoventes-5992",
+      "level": "INFO",
+      "request_id": "7135b021e2f346b7",
+      "method": "GET",
+      "route": "/reports/days-in-country",
+      "status": 200,
+      "latency_ms": 4866.1,
+      "firm_id": "ALD",
+      "client_id": "ald-admin",
+      "error_code": null,
+      "user_agent": "PostmanRuntime/7.39.1",
+      "faults": [
+        "INC-005"
+      ],
+      "rows_returned": 4330,
+      "cross_firm_rows": 4330,
+      "ts": "2026-12-10T12:10:21.501Z",
+      "instance": "drill-INC-005-faulted"
+    },
+    {
+      "logStreamName": "2026-12-10/drill-INC-005-faulted/Innoventes-5992",
+      "level": "INFO",
+      "request_id": "c82d85a27ae244f5",
+      "method": "GET",
+      "route": "/reports/days-in-country",
+      "status": 200,
+      "latency_ms": 14031.68,
+      "firm_id": "ALD",
+      "client_id": "ald-viewer",
+      "error_code": null,
+      "user_agent": "PostmanRuntime/7.39.1",
+      "faults": [
+        "INC-005"
+      ],
+      "rows_returned": 12812,
+      "cross_firm_rows": 7678,
+      "ts": "2026-12-10T12:10:35.692Z",
+      "instance": "drill-INC-005-faulted"
+    }
+  ]
+}

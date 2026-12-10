@@ -1,0 +1,11 @@
+instance,route,requests,p50_ms,p95_ms,max_ms
+drill-INC-005-faulted,/reports/days-in-country,5,13822.9,14119.9,14142.0
+drill-INC-005-fixed,/reports/days-in-country,5,2.5,11730.9,14663.0
+drill-INC-006-faulted,/employees/{employee_id}/travel,65,4754.1,5401.8,9601.7
+drill-INC-006-fixed,/employees/{employee_id}/travel,65,614.3,705.7,1330.7
+drill-INC-002-fixed,/travel,34,57.4,62.8,192.6
+drill-INC-001-fixed,/employees/{employee_id},80,28.5,31.4,177.3
+drill-INC-001-faulted,/employees/{employee_id},80,4.4,27.6,186.8
+drill-INC-005-fixed,/auth/token,6,1.5,3.2,3.6
+drill-INC-005-faulted,/auth/token,6,1.1,1.7,1.8
+drill-INC-002-faulted,/travel,34,0.7,1.7,94.9
