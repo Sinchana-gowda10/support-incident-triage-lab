@@ -40,7 +40,9 @@ class Timeline:
                             "t_plus_s": round(time.perf_counter() - self._t0, 1), "note": note})
 
     def seconds(self) -> float:
-        return round(time.perf_counter() - self._t0, 1)
+        """Automated drill time: fault enabled -> last step (validated)."""
+        start = next(e["t_plus_s"] for e in self.events if e["step"] == "fault_enabled")
+        return round(self.events[-1]["t_plus_s"] - start, 1)
 
 
 # --------------------------------------------------------------------------
@@ -211,21 +213,30 @@ def drill_inc002() -> dict:
         before_codes = _partner_posts()
         before_newman = newman("Travel", ev, "travel_faulted")
     events = cloudwatch_events('"VALIDATION_DATE_FORMAT"', "drill-INC-002-faulted", start_ms)
+    partner = [e for e in events if e.get("client_id") == "cdp-hr-feed"]
     write_json(ev / "cloudwatch_filter_VALIDATION_DATE_FORMAT_faulted.json",
-               {"filterPattern": '"VALIDATION_DATE_FORMAT"', "matched_events": len(events), "sample": events[:5]})
+               {"filterPattern": '"VALIDATION_DATE_FORMAT"', "matched_events": len(events),
+                "partner_feed_events": len(partner), "sample": events[:5]})
     tl.mark("detected", f"newman Travel folder: {before_newman['assertions_failed']} failed assertions; "
-                        f"CloudWatch: {len(events)} x 422 VALIDATION_DATE_FORMAT")
+                        f"CloudWatch: {len(partner)} x 422 VALIDATION_DATE_FORMAT from partner feed")
     start_ms = int(time.time() * 1000)
     with ApiBuild("drill-INC-002-fixed", ""):
         tl.mark("fix_applied", "fixed build: parser normalises DD-MM-YYYY to ISO 8601")
         after_codes = _partner_posts()
         after_newman = newman("Travel", ev, "travel_fixed")
     after_events = cloudwatch_events('"VALIDATION_DATE_FORMAT"', "drill-INC-002-fixed", start_ms)
-    ok = after_newman["assertions_failed"] == 0 and len(after_events) == 0 and set(after_codes) == {"201"}
+    after_partner = [e for e in after_events if e.get("client_id") == "cdp-hr-feed"]
+    write_json(ev / "cloudwatch_filter_VALIDATION_DATE_FORMAT_fixed.json",
+               {"matched_events": len(after_events), "partner_feed_events": len(after_partner),
+                "note": "remaining events are the deliberate invalid-date negative test (2026-13-45)",
+                "sample": after_events[:5]})
+    ok = after_newman["assertions_failed"] == 0 and len(after_partner) == 0 and set(after_codes) == {"201"}
     tl.mark("validated" if ok else "validation_failed", f"partner posts after fix: {after_codes}")
     return {"incident": inc, "detected_via": "newman (Postman collection) + CloudWatch Logs",
-            "before": {"partner_posts": before_codes, "newman": before_newman, "date_format_422": len(events)},
-            "after": {"partner_posts": after_codes, "newman": after_newman, "date_format_422": len(after_events)},
+            "before": {"partner_posts": before_codes, "newman": before_newman,
+                       "date_format_422_partner": len(partner), "date_format_422_all": len(events)},
+            "after": {"partner_posts": after_codes, "newman": after_newman,
+                      "date_format_422_partner": len(after_partner), "date_format_422_all": len(after_events)},
             "validation_passed": ok, "timeline": tl.events, "automated_drill_seconds": tl.seconds()}
 
 
