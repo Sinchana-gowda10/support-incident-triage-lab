@@ -1,0 +1,13 @@
+{
+  "name": "support-incident-triage-lab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Postman/newman runner for the MobilityTrack API collections",
+  "scripts": {
+    "newman": "newman run postman/MobilityTrack.postman_collection.json -e postman/MobilityTrack.local.postman_environment.json -r cli,json,junit"
+  },
+  "devDependencies": {
+    "newman": "6.2.3"
+  },
+  "license": "MIT"
+}

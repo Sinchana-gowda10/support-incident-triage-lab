@@ -1,0 +1,19 @@
+# local tooling / secrets
+.claude/
+.venv/
+.env
+*.pem
+*.key
+*host_key*
+*.db
+*.sqlite
+
+# runtime state and generated data
+run/
+data/
+logs/
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+evidence/**/tmp/

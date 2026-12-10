@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MobilityTrack (fictional) - Travel days</title>
+  <link rel="stylesheet" href="/ui/styles.css">
+</head>
+<body>
+  <header>
+    <h1>MobilityTrack</h1>
+    <p class="sub">International business travel days per country - synthetic demo data</p>
+  </header>
+  <main>
+    <section class="card">
+      <h2>1. Sign in</h2>
+      <div class="row">
+        <label>Client ID <input id="client-id" value="ald-admin"></label>
+        <label>Client secret <input id="client-secret" type="password" value="ald-admin-demo"></label>
+        <button id="login-btn" type="button">Get token</button>
+      </div>
+      <p id="login-status" class="muted">Not signed in</p>
+    </section>
+
+    <section class="card">
+      <h2>2. Submit a travel record</h2>
+      <form id="travel-form" onsubmit="return false;">
+        <div class="row">
+          <label>Employee ID <input id="employee-id" value="E00001"></label>
+          <label>Country
+            <select id="country">
+              <option>IN</option><option>US</option><option>GB</option><option>DE</option>
+              <option>SG</option><option>AE</option><option>JP</option><option>FR</option>
+              <option>NL</option><option>AU</option><option>CA</option><option>CH</option>
+            </select>
+          </label>
+          <label>Start date <input id="start-date" type="date" value="2026-12-23"></label>
+          <label>End date <input id="end-date" type="date" value="2026-12-24"></label>
+          <label>Purpose <input id="purpose" value="client workshop"></label>
+        </div>
+        <button id="submit-btn" type="button">Submit travel record</button>
+      </form>
+      <p id="submit-status" class="muted"></p>
+    </section>
+
+    <section class="card">
+      <h2>3. Days per country</h2>
+      <div class="row">
+        <label>Employee ID <input id="lookup-id" value="E00001"></label>
+        <button id="lookup-btn" type="button">Show days</button>
+      </div>
+      <table id="days-table">
+        <thead><tr><th>Country</th><th>Days (2026)</th><th>183-day flag</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+  </main>
+  <script src="/ui/app.js"></script>
+</body>
+</html>
