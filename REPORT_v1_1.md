@@ -14,7 +14,7 @@ All values below were measured on 2026-12-19 from the code, the generated files,
 | Help tooltips | 14 on `/ui` (11 fields and buttons, 3 table columns) |
 | New tests | 33: 13 feedback, 3 backlog, 6 help routes, 8 Playwright browser tests, 3 traceability |
 | Test run | `python -m pytest -q`: **80 passed**, 0 failed, 0 skipped (99.09 s) |
-| Commits | 24 in total; 6 for v1.1.0 (5 feature/doc commits plus this report) |
+| Commits | 23 up to the v1.1.0 tag, of which 5 are the v1.1.0 feature and doc commits; this report was committed after the tag (report-only commits) |
 | Contributors API | `GET /repos/Sinchana-gowda10/support-incident-triage-lab/contributors`: only `Sinchana-gowda10` |
 | Attribution check | `git log --all`: 0 matches for Co-Authored-By / Claude / Anthropic; single author `Sinchana H M`; 0 matches in the v1.1.0 tag message and release notes |
 | Secret scan | AKIA key ids, `aws_secret_access_key`, `PRIVATE KEY`, `password=` over the v1.1.0 commits: 0 matches. Over the full history, the only matches are from v1.0.0: `password=config.SFTP_PASSWORD` (a variable for the local demo SFTP server) and the earlier report describing its scan. No credentials found |
