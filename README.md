@@ -83,6 +83,17 @@ Other evidence: CloudWatch filter results, newman JSON/JUnit, SQL outputs, the s
 Athena-style query results are in [`evidence/`](evidence). The final metrics are in
 [`evidence/report/metrics.json`](evidence/report/metrics.json) and [REPORT.md](REPORT.md).
 
+## Product analyst artifacts (v1.1.0)
+| Artifact | What it shows |
+|---|---|
+| [Feedback themes](docs/product/feedback_themes.md) | 150 synthetic user tickets clustered (TF-IDF + KMeans) into 8 themes with sizes, quotes, weekly trend and links to incidents |
+| [User stories and backlog](docs/product/user_stories.md) | 10 user stories with Given/When/Then acceptance criteria, RICE scores and a prioritised backlog |
+| [Test plan](docs/test_plan.md) | Scope, approach, environments, entry/exit criteria, risks and a traceability matrix from stories and incidents to tests |
+| In-app help | "?" tooltips on every field and action at `/ui`, a Help Center at `/ui/help` and a Known issues page at `/ui/known-issues` |
+| [Changelog](CHANGELOG.md) | v1.1.0 release notes: features, fixes and known issues |
+
+Regenerate: `.venv\Scripts\python -m triage_lab.feedback` then `.venv\Scripts\python -m triage_lab.backlog`.
+
 ## How to run (Windows PowerShell)
 ```powershell
 git clone https://github.com/Sinchana-gowda10/support-incident-triage-lab
@@ -119,8 +130,10 @@ sql/validation/    PostgreSQL checks: duplicates, orphans, overlaps, trip length
 sql/fixes/         safe production fixes (pre-check, backup, transaction, guarded post-check, rollback)
 sql/athena/        Athena-style queries + reference Athena DDL
 postman/           v2.1 collection + local environment (folders: Auth, Employees, Travel, Reports, Negative Tests)
-tests/             47 pytest tests incl. a regression test per incident
+tests/             80 pytest tests incl. a regression test per incident and Playwright help-page tests
+docs/product/      feedback themes, user stories and RICE backlog (v1.1.0)
 docs/              SLA policy, incidents, problem, changes, escalations, KB, runbooks, handover, trend report
+data/feedback/     synthetic user feedback tickets (150 rows)
 evidence/          drill outputs, screenshots, newman/pytest results, metrics
 ```
 
