@@ -1,0 +1,151 @@
+ticket_id,date,firm,channel,product_area,severity,text
+FB-0032,2026-09-02,Cedarpoint Analytics,Support ticket,Feature request,Low,Please add an alert before an employee reaches 183 days in a country.
+FB-0016,2026-09-04,Brightmoor Engineering,Support ticket,Performance,Medium,Employee travel history takes several seconds to load.
+FB-0048,2026-09-04,Brightmoor Engineering,Support ticket,Help / how-to,Low,"What does the purpose field mean, and is it required?"
+FB-0015,2026-09-07,Cedarpoint Analytics,Support ticket,Data / 183-day,Low,An employee is flagged over 183 days in a country but HR says they were there much less.
+FB-0070,2026-09-07,Cedarpoint Analytics,In-app comment,Help / how-to,Low,Is there documentation explaining each field on the travel form?
+FB-0081,2026-09-08,Aldervale Consulting,In-app comment,Help / how-to,Low,What does the 183-day flag mean and how is it calculated?
+FB-0050,2026-09-12,Brightmoor Engineering,Support ticket,API / integration,Medium,Our HR integration gets 401 Unauthorized even though the token was just issued. Ticket raised by our HR admin.
+FB-0110,2026-09-12,Aldervale Consulting,Support ticket,Help / how-to,Low,Where can I find help articles or known issues before raising a ticket?
+FB-0002,2026-09-13,Brightmoor Engineering,Support ticket,Help / how-to,Low,Which date format should we use for start date and end date?
+FB-0092,2026-09-15,Aldervale Consulting,In-app comment,Web UI,Low,Clicking Submit on the travel form does nothing and the record is not saved.
+FB-0150,2026-09-15,Cedarpoint Analytics,Account manager,Feature request,Medium,Please allow filtering the report by department.
+FB-0068,2026-09-17,Aldervale Consulting,In-app comment,Reports / security,Critical,"Report contains people from a different company, this is a data exposure."
+FB-0056,2026-09-20,Aldervale Consulting,Support ticket,Web UI,Low,Nothing happens when I press submit travel record in the browser. This is blocking our team.
+FB-0107,2026-09-20,Cedarpoint Analytics,Support ticket,Performance,Medium,Employee travel history takes several seconds to load.
+FB-0045,2026-09-21,Cedarpoint Analytics,In-app comment,Help / how-to,Medium,Where can I find help articles or known issues before raising a ticket?
+FB-0133,2026-09-21,Aldervale Consulting,Support ticket,Feature request,Medium,"We need a year selector, the table only shows the current year. Can you confirm a fix date?"
+FB-0031,2026-09-24,Brightmoor Engineering,Support ticket,Help / how-to,Low,Where can I find help articles or known issues before raising a ticket? Happened again today.
+FB-0006,2026-09-27,Brightmoor Engineering,Support ticket,Help / how-to,Medium,"What does the purpose field mean, and is it required? This is blocking our team."
+FB-0013,2026-09-27,Cedarpoint Analytics,In-app comment,Partner feed,High,Feed upload failed: 422 date format error on start_date for every partner record. This is blocking our team.
+FB-0113,2026-09-28,Brightmoor Engineering,Support ticket,Data / 183-day,High,An employee is flagged over 183 days in a country but HR says they were there much less.
+FB-0086,2026-09-30,Brightmoor Engineering,Support ticket,Performance,Low,Slow response when opening the travel history for any employee.
+FB-0074,2026-10-01,Brightmoor Engineering,Account manager,Performance,Medium,Slow response when opening the travel history for any employee.
+FB-0012,2026-10-03,Cedarpoint Analytics,Support ticket,Partner feed,High,Feed upload failed: 422 date format error on start_date for every partner record.
+FB-0042,2026-10-04,Cedarpoint Analytics,In-app comment,Feature request,Low,Would like email notifications when someone gets close to the 183 day threshold. Happened again today.
+FB-0137,2026-10-04,Cedarpoint Analytics,In-app comment,API / integration,Medium,Our HR integration gets 401 Unauthorized even though the token was just issued. This is blocking our team.
+FB-0033,2026-10-05,Cedarpoint Analytics,Support ticket,Help / how-to,Low,Where can I find help articles or known issues before raising a ticket?
+FB-0087,2026-10-07,Cedarpoint Analytics,In-app comment,Feature request,Medium,Please add an alert before an employee reaches 183 days in a country.
+FB-0132,2026-10-07,Aldervale Consulting,Support ticket,Feature request,Medium,Please allow filtering the report by department.
+FB-0036,2026-10-08,Brightmoor Engineering,Support ticket,Feature request,Low,Please add an alert before an employee reaches 183 days in a country.
+FB-0089,2026-10-11,Cedarpoint Analytics,Support ticket,Feature request,Low,"We need a year selector, the table only shows the current year."
+FB-0049,2026-10-13,Cedarpoint Analytics,Account manager,Feature request,Medium,Can we upload travel records in bulk from a spreadsheet in the web page?
+FB-0122,2026-10-15,Brightmoor Engineering,Account manager,Feature request,Medium,Feature request: export the days per country table to Excel.
+FB-0019,2026-10-16,Brightmoor Engineering,Support ticket,Performance,High,Slow response when opening the travel history for any employee.
+FB-0005,2026-10-19,Brightmoor Engineering,Support ticket,Feature request,Medium,"We need a year selector, the table only shows the current year."
+FB-0140,2026-10-19,Cedarpoint Analytics,Support ticket,Reports / security,High,We can see other clients' employee travel in our report export.
+FB-0076,2026-10-21,Cedarpoint Analytics,Support ticket,Web UI,Medium,Nothing happens when I press submit travel record in the browser.
+FB-0101,2026-10-21,Brightmoor Engineering,Support ticket,Feature request,Medium,Please add an alert before an employee reaches 183 days in a country.
+FB-0078,2026-10-24,Cedarpoint Analytics,Support ticket,Help / how-to,Low,Which date format should we use for start date and end date? Please advise.
+FB-0117,2026-10-25,Brightmoor Engineering,In-app comment,Data / 183-day,Medium,"Trips appear twice after the file was delivered again, so days in country are doubled. Can you confirm a fix date?"
+FB-0125,2026-10-25,Aldervale Consulting,In-app comment,Help / how-to,Medium,What does the 183-day flag mean and how is it calculated? Ticket raised by our HR admin.
+FB-0080,2026-10-28,Brightmoor Engineering,Support ticket,Feature request,Low,Please allow filtering the report by department. This is blocking our team.
+FB-0010,2026-10-30,Brightmoor Engineering,Support ticket,Performance,Medium,"Performance is getting worse, travel history loads slowly every morning. Ticket raised by our HR admin."
+FB-0021,2026-11-02,Cedarpoint Analytics,Support ticket,Feature request,Low,Feature request: export the days per country table to Excel.
+FB-0001,2026-11-03,Aldervale Consulting,Account manager,Performance,High,"Performance is getting worse, travel history loads slowly every morning. Please advise."
+FB-0034,2026-11-03,Aldervale Consulting,Support ticket,Feature request,Low,"We need a year selector, the table only shows the current year."
+FB-0106,2026-11-03,Brightmoor Engineering,Support ticket,Performance,High,"Performance is getting worse, travel history loads slowly every morning."
+FB-0082,2026-11-04,Brightmoor Engineering,Support ticket,Feature request,Medium,"We need a year selector, the table only shows the current year."
+FB-0088,2026-11-05,Aldervale Consulting,Support ticket,Feature request,Low,Please add an alert before an employee reaches 183 days in a country.
+FB-0121,2026-11-05,Brightmoor Engineering,In-app comment,Performance,Low,Employee travel history takes several seconds to load.
+FB-0035,2026-11-06,Cedarpoint Analytics,In-app comment,Performance,Low,"Performance is getting worse, travel history loads slowly every morning."
+FB-0053,2026-11-11,Cedarpoint Analytics,Support ticket,Feature request,Medium,Feature request: export the days per country table to Excel.
+FB-0057,2026-11-13,Brightmoor Engineering,Support ticket,Feature request,Low,Please allow filtering the report by department. Happened again today.
+FB-0119,2026-11-17,Aldervale Consulting,Support ticket,Feature request,Low,Please add an alert before an employee reaches 183 days in a country.
+FB-0043,2026-11-18,Cedarpoint Analytics,Support ticket,Performance,Medium,Employee travel history takes several seconds to load.
+FB-0091,2026-11-18,Brightmoor Engineering,Support ticket,Help / how-to,Medium,"How do I get an access token for the web page, which client ID should I use? This is blocking our team."
+FB-0028,2026-11-20,Cedarpoint Analytics,Support ticket,Feature request,Medium,Please allow filtering the report by department.
+FB-0051,2026-11-21,Aldervale Consulting,Support ticket,Partner feed,Critical,Our booking partner sends dates like 15-12-2026 and the API rejects them with VALIDATION_DATE_FORMAT.
+FB-0123,2026-11-21,Aldervale Consulting,Support ticket,Feature request,Medium,Can we upload travel records in bulk from a spreadsheet in the web page?
+FB-0040,2026-11-22,Cedarpoint Analytics,Support ticket,API / integration,Medium,Token is valid but the API says unauthorized 401 for our nightly HR sync. Please advise.
+FB-0126,2026-11-25,Cedarpoint Analytics,In-app comment,Data / 183-day,Critical,An employee is flagged over 183 days in a country but HR says they were there much less. Can you confirm a fix date?
+FB-0024,2026-11-27,Aldervale Consulting,Support ticket,Performance,High,"Travel history page is very slow, sometimes 6 seconds per employee."
+FB-0102,2026-11-27,Brightmoor Engineering,Account manager,Feature request,Low,Would like email notifications when someone gets close to the 183 day threshold. Can you confirm a fix date?
+FB-0148,2026-11-27,Aldervale Consulting,Support ticket,Data / 183-day,High,"Trips appear twice after the file was delivered again, so days in country are doubled. Can you confirm a fix date?"
+FB-0025,2026-11-28,Brightmoor Engineering,Support ticket,Partner feed,High,Why does the date 03-11-2026 fail validation? The partner feed always used day-month-year. Happened again today.
+FB-0108,2026-11-29,Aldervale Consulting,Support ticket,Help / how-to,Low,Is there documentation explaining each field on the travel form?
+FB-0118,2026-11-29,Cedarpoint Analytics,In-app comment,Partner feed,High,Feed upload failed: 422 date format error on start_date for every partner record. This is blocking our team.
+FB-0007,2026-11-30,Cedarpoint Analytics,In-app comment,Feature request,Medium,Please allow filtering the report by department.
+FB-0022,2026-11-30,Brightmoor Engineering,Account manager,Help / how-to,Medium,Is there documentation explaining each field on the travel form?
+FB-0096,2026-12-02,Aldervale Consulting,Support ticket,Help / how-to,Low,How do I know if a problem is already known and has a workaround?
+FB-0052,2026-12-07,Cedarpoint Analytics,Support ticket,Data / 183-day,Low,Duplicate travel records after the SFTP re-delivery created a false 183-day flag.
+FB-0085,2026-12-07,Aldervale Consulting,In-app comment,Web UI,High,Clicking Submit on the travel form does nothing and the record is not saved. Ticket raised by our HR admin.
+FB-0093,2026-12-07,Aldervale Consulting,In-app comment,Web UI,Medium,Nothing happens when I press submit travel record in the browser. Please advise.
+FB-0099,2026-12-07,Brightmoor Engineering,Support ticket,Data / 183-day,Critical,"Days counted twice for our staff after yesterday's file, tax team is worried about the 183-day rule."
+FB-0104,2026-12-07,Cedarpoint Analytics,Support ticket,Web UI,Medium,Nothing happens when I press submit travel record in the browser.
+FB-0105,2026-12-07,Brightmoor Engineering,In-app comment,Partner feed,High,Feed upload failed: 422 date format error on start_date for every partner record.
+FB-0115,2026-12-07,Brightmoor Engineering,Support ticket,Web UI,Medium,"The submit button on the web page is dead, no message appears when I click it. Ticket raised by our HR admin."
+FB-0116,2026-12-07,Cedarpoint Analytics,Account manager,Data / 183-day,Medium,Duplicate travel records after the SFTP re-delivery created a false 183-day flag.
+FB-0143,2026-12-07,Cedarpoint Analytics,Support ticket,Web UI,Medium,Travel form will not submit; Get token works but Submit travel record does nothing.
+FB-0014,2026-12-08,Cedarpoint Analytics,Support ticket,Web UI,Medium,Clicking Submit on the travel form does nothing and the record is not saved. Can you confirm a fix date?
+FB-0017,2026-12-08,Cedarpoint Analytics,Support ticket,Performance,Low,Looking up an employee's travel is slow and our integration times out.
+FB-0026,2026-12-08,Aldervale Consulting,In-app comment,Performance,High,Slow response when opening the travel history for any employee.
+FB-0037,2026-12-08,Brightmoor Engineering,Support ticket,Web UI,Medium,Nothing happens when I press submit travel record in the browser.
+FB-0041,2026-12-08,Cedarpoint Analytics,Support ticket,Data / 183-day,High,We see the same trip listed twice and the 183 day flag is now wrong for several employees.
+FB-0054,2026-12-08,Aldervale Consulting,Support ticket,Reports / security,Critical,"Our days-in-country report shows employees that are not ours, from another firm."
+FB-0063,2026-12-08,Brightmoor Engineering,Support ticket,Web UI,Medium,Nothing happens when I press submit travel record in the browser.
+FB-0103,2026-12-08,Cedarpoint Analytics,Support ticket,API / integration,Medium,"Integration calls fail with AUTH_INVALID_SCHEME, the bearer token works in Postman."
+FB-0114,2026-12-08,Cedarpoint Analytics,Support ticket,Reports / security,Critical,"Report contains people from a different company, this is a data exposure. Please advise."
+FB-0141,2026-12-08,Cedarpoint Analytics,Support ticket,Reports / security,Critical,"Our days-in-country report shows employees that are not ours, from another firm."
+FB-0145,2026-12-08,Aldervale Consulting,Support ticket,API / integration,High,401 unauthorized on all integration requests; we send the header as bearer lowercase. Ticket raised by our HR admin.
+FB-0147,2026-12-08,Brightmoor Engineering,Support ticket,Reports / security,High,Security concern: the report lists another firm's employees and their travel. Can you confirm a fix date?
+FB-0003,2026-12-09,Cedarpoint Analytics,In-app comment,Reports / security,High,Security concern: the report lists another firm's employees and their travel.
+FB-0018,2026-12-09,Cedarpoint Analytics,In-app comment,API / integration,Critical,401 unauthorized on all integration requests; we send the header as bearer lowercase. Can you confirm a fix date?
+FB-0039,2026-12-09,Brightmoor Engineering,Support ticket,Data / 183-day,Critical,"Days counted twice for our staff after yesterday's file, tax team is worried about the 183-day rule. Ticket raised by our HR admin."
+FB-0055,2026-12-09,Brightmoor Engineering,In-app comment,Performance,Medium,Looking up an employee's travel is slow and our integration times out. Can you confirm a fix date?
+FB-0058,2026-12-09,Aldervale Consulting,Support ticket,API / integration,Medium,Since this morning every API call from our HR system returns 401 with a valid token. Ticket raised by our HR admin.
+FB-0067,2026-12-09,Brightmoor Engineering,In-app comment,Partner feed,Medium,Why does the date 03-11-2026 fail validation? The partner feed always used day-month-year. Happened again today.
+FB-0075,2026-12-09,Cedarpoint Analytics,Support ticket,Performance,High,"Travel history page is very slow, sometimes 6 seconds per employee."
+FB-0095,2026-12-09,Aldervale Consulting,Support ticket,API / integration,High,Our HR integration gets 401 Unauthorized even though the token was just issued.
+FB-0100,2026-12-09,Cedarpoint Analytics,Support ticket,Partner feed,Medium,"Partner feed travel records are rejected with 422, dates are in DD-MM-YYYY format. Please advise."
+FB-0128,2026-12-09,Brightmoor Engineering,Support ticket,Performance,Medium,"Travel history page is very slow, sometimes 6 seconds per employee. Happened again today."
+FB-0131,2026-12-09,Cedarpoint Analytics,Support ticket,API / integration,Critical,Our HR integration gets 401 Unauthorized even though the token was just issued. Please advise.
+FB-0020,2026-12-10,Cedarpoint Analytics,Support ticket,Data / 183-day,Critical,"Trips appear twice after the file was delivered again, so days in country are doubled."
+FB-0023,2026-12-10,Cedarpoint Analytics,In-app comment,Web UI,Medium,Travel form will not submit; Get token works but Submit travel record does nothing. Can you confirm a fix date?
+FB-0061,2026-12-10,Aldervale Consulting,Support ticket,Feature request,Low,Feature request: export the days per country table to Excel. Ticket raised by our HR admin.
+FB-0071,2026-12-10,Aldervale Consulting,Account manager,Web UI,Medium,Nothing happens when I press submit travel record in the browser.
+FB-0073,2026-12-10,Cedarpoint Analytics,Support ticket,Data / 183-day,High,Duplicate travel records after the SFTP re-delivery created a false 183-day flag.
+FB-0098,2026-12-10,Cedarpoint Analytics,Support ticket,Web UI,Medium,"The submit button on the web page is dead, no message appears when I click it."
+FB-0124,2026-12-10,Aldervale Consulting,Support ticket,Web UI,Medium,Clicking Submit on the travel form does nothing and the record is not saved.
+FB-0008,2026-12-11,Brightmoor Engineering,Support ticket,Reports / security,Critical,We can see other clients' employee travel in our report export.
+FB-0009,2026-12-11,Cedarpoint Analytics,Account manager,Data / 183-day,High,"Trips appear twice after the file was delivered again, so days in country are doubled."
+FB-0030,2026-12-11,Aldervale Consulting,Account manager,Partner feed,High,"Partner feed travel records are rejected with 422, dates are in DD-MM-YYYY format."
+FB-0066,2026-12-11,Brightmoor Engineering,Support ticket,API / integration,High,Our HR integration gets 401 Unauthorized even though the token was just issued.
+FB-0112,2026-12-11,Cedarpoint Analytics,Support ticket,Partner feed,Medium,Feed upload failed: 422 date format error on start_date for every partner record.
+FB-0136,2026-12-11,Cedarpoint Analytics,In-app comment,Data / 183-day,High,We see the same trip listed twice and the 183 day flag is now wrong for several employees.
+FB-0142,2026-12-11,Cedarpoint Analytics,Support ticket,Reports / security,Critical,We can see other clients' employee travel in our report export.
+FB-0144,2026-12-11,Aldervale Consulting,Account manager,API / integration,High,Token is valid but the API says unauthorized 401 for our nightly HR sync.
+FB-0027,2026-12-12,Cedarpoint Analytics,In-app comment,API / integration,High,Our HR integration gets 401 Unauthorized even though the token was just issued.
+FB-0038,2026-12-12,Aldervale Consulting,Support ticket,Partner feed,High,Why does the date 03-11-2026 fail validation? The partner feed always used day-month-year.
+FB-0047,2026-12-12,Cedarpoint Analytics,Support ticket,Web UI,Medium,"The submit button on the web page is dead, no message appears when I click it."
+FB-0064,2026-12-12,Brightmoor Engineering,Support ticket,Help / how-to,Low,"What does the purpose field mean, and is it required? Happened again today."
+FB-0090,2026-12-12,Brightmoor Engineering,In-app comment,Performance,Medium,"Travel history page is very slow, sometimes 6 seconds per employee. Ticket raised by our HR admin."
+FB-0097,2026-12-12,Aldervale Consulting,In-app comment,Data / 183-day,High,We see the same trip listed twice and the 183 day flag is now wrong for several employees.
+FB-0127,2026-12-12,Cedarpoint Analytics,Support ticket,Performance,Medium,Looking up an employee's travel is slow and our integration times out.
+FB-0134,2026-12-12,Aldervale Consulting,Account manager,API / integration,High,401 unauthorized on all integration requests; we send the header as bearer lowercase. This is blocking our team.
+FB-0135,2026-12-12,Aldervale Consulting,In-app comment,Data / 183-day,Critical,We see the same trip listed twice and the 183 day flag is now wrong for several employees.
+FB-0138,2026-12-12,Aldervale Consulting,Support ticket,Web UI,Low,Clicking Submit on the travel form does nothing and the record is not saved.
+FB-0004,2026-12-13,Aldervale Consulting,Support ticket,Partner feed,High,Travel records from the partner feed bounce with a date format validation error. Ticket raised by our HR admin.
+FB-0011,2026-12-13,Aldervale Consulting,Account manager,API / integration,Medium,"Integration calls fail with AUTH_INVALID_SCHEME, the bearer token works in Postman."
+FB-0044,2026-12-13,Cedarpoint Analytics,In-app comment,Reports / security,Critical,Security concern: the report lists another firm's employees and their travel. Can you confirm a fix date?
+FB-0046,2026-12-13,Aldervale Consulting,Support ticket,Performance,Medium,"Performance is getting worse, travel history loads slowly every morning."
+FB-0060,2026-12-13,Brightmoor Engineering,Support ticket,Data / 183-day,Critical,An employee is flagged over 183 days in a country but HR says they were there much less. Happened again today.
+FB-0069,2026-12-13,Brightmoor Engineering,Support ticket,Web UI,Medium,"The submit button on the web page is dead, no message appears when I click it."
+FB-0072,2026-12-13,Brightmoor Engineering,Support ticket,Reports / security,Critical,Security concern: the report lists another firm's employees and their travel.
+FB-0077,2026-12-13,Aldervale Consulting,In-app comment,Reports / security,Critical,Security concern: the report lists another firm's employees and their travel.
+FB-0083,2026-12-13,Aldervale Consulting,In-app comment,Web UI,High,Clicking Submit on the travel form does nothing and the record is not saved.
+FB-0094,2026-12-13,Cedarpoint Analytics,Support ticket,Partner feed,Medium,Why does the date 03-11-2026 fail validation? The partner feed always used day-month-year. Happened again today.
+FB-0109,2026-12-13,Brightmoor Engineering,Support ticket,Reports / security,Critical,We can see other clients' employee travel in our report export.
+FB-0111,2026-12-13,Cedarpoint Analytics,In-app comment,Feature request,Low,Feature request: export the days per country table to Excel.
+FB-0149,2026-12-13,Aldervale Consulting,Support ticket,Data / 183-day,High,Duplicate travel records after the SFTP re-delivery created a false 183-day flag.
+FB-0029,2026-12-14,Cedarpoint Analytics,Support ticket,API / integration,High,401 unauthorized on all integration requests; we send the header as bearer lowercase. This is blocking our team.
+FB-0065,2026-12-14,Cedarpoint Analytics,Support ticket,Help / how-to,Low,How do I know if a problem is already known and has a workaround? Happened again today.
+FB-0079,2026-12-14,Aldervale Consulting,In-app comment,Web UI,High,"The submit button on the web page is dead, no message appears when I click it."
+FB-0084,2026-12-14,Aldervale Consulting,Support ticket,Partner feed,High,Our booking partner sends dates like 15-12-2026 and the API rejects them with VALIDATION_DATE_FORMAT.
+FB-0120,2026-12-14,Brightmoor Engineering,Support ticket,Performance,Medium,Looking up an employee's travel is slow and our integration times out.
+FB-0130,2026-12-14,Aldervale Consulting,Support ticket,API / integration,Critical,401 unauthorized on all integration requests; we send the header as bearer lowercase.
+FB-0139,2026-12-14,Cedarpoint Analytics,Support ticket,Web UI,Medium,"The submit button on the web page is dead, no message appears when I click it. Ticket raised by our HR admin."
+FB-0146,2026-12-14,Cedarpoint Analytics,Account manager,Web UI,Low,"The submit button on the web page is dead, no message appears when I click it."
+FB-0062,2026-12-15,Cedarpoint Analytics,Account manager,Data / 183-day,High,Duplicate travel records after the SFTP re-delivery created a false 183-day flag.
+FB-0129,2026-12-15,Aldervale Consulting,Account manager,Partner feed,Low,Feed upload failed: 422 date format error on start_date for every partner record.
+FB-0059,2026-12-17,Aldervale Consulting,In-app comment,Help / how-to,Low,"What does the purpose field mean, and is it required?"

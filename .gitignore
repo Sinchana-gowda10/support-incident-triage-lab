@@ -10,7 +10,8 @@
 
 # runtime state and generated data
 run/
-data/
+data/*
+!data/feedback/
 logs/
 __pycache__/
 *.pyc
