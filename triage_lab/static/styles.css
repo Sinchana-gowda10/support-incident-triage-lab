@@ -16,3 +16,25 @@ th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e4e7eb; }
 .muted { color: #616e7c; font-size: 13px; }
 .ok { color: #18794e; font-size: 13px; }
 .error { color: #b42318; font-size: 13px; }
+
+/* Navigation and in-app help (v1.1.0) */
+.topnav { margin-top: 8px; display: flex; gap: 16px; font-size: 13px; }
+.topnav a { color: #fff; opacity: 0.85; }
+.topnav a:hover, .topnav a[aria-current] { opacity: 1; }
+.lbl { display: inline-flex; align-items: center; gap: 4px; }
+.act { display: inline-flex; align-items: center; gap: 6px; }
+.help { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px;
+        border-radius: 50%; background: #e4e7eb; color: #1f3a5f; font-size: 11px; font-weight: 700; cursor: help; }
+.help:hover, .help:focus { background: #1f3a5f; color: #fff; outline: none; }
+#help-tip { position: absolute; z-index: 10; max-width: 280px; background: #1f2933; color: #fff; padding: 8px 10px;
+            border-radius: 6px; font-size: 12px; line-height: 1.4; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
+#help-tip[hidden] { display: none; }
+.article h2 { font-size: 16px; margin: 20px 0 8px; }
+.article code, .kb-list code { background: #f0f3f6; padding: 1px 4px; border-radius: 3px; }
+.kb-list { list-style: none; padding: 0; margin: 0; }
+.kb-list li { padding: 10px 0; border-bottom: 1px solid #e4e7eb; }
+.kb-list a { font-weight: 600; color: #2f6fb3; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+.badge.resolved { background: #e3f4ea; color: #18794e; }
+.badge.open { background: #fdf0d5; color: #8a5100; }
+.ki td, .ki th { vertical-align: top; }

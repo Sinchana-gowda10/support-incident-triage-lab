@@ -8,16 +8,16 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel, Field
 
-from . import api_logging, auth, config, faults, repository
+from . import api_logging, auth, config, faults, help_center, repository
 from .dates import parse_travel_date
 from .errors import ApiError
 
 STATIC = Path(__file__).resolve().parent / "static"
 
-app = FastAPI(title="MobilityTrack API (fictional)", version="1.0.0")
+app = FastAPI(title="MobilityTrack API (fictional)", version="1.1.0")
 
 
 # --------------------------------------------------------------------------
@@ -242,3 +242,26 @@ def ui_js():
 @app.get("/ui/styles.css", include_in_schema=False)
 def ui_css():
     return FileResponse(STATIC / "styles.css", media_type="text/css")
+
+
+@app.get("/ui/help.js", include_in_schema=False)
+def ui_help_js():
+    return FileResponse(STATIC / "help.js", media_type="application/javascript")
+
+
+@app.get("/ui/help", include_in_schema=False)
+def ui_help():
+    return HTMLResponse(help_center.help_index_html())
+
+
+@app.get("/ui/help/{kb_id}", include_in_schema=False)
+def ui_help_article(kb_id: str):
+    a = help_center.article(kb_id)
+    if a is None:
+        return HTMLResponse(help_center.help_not_found_html(kb_id), status_code=404)
+    return HTMLResponse(help_center.help_article_html(a))
+
+
+@app.get("/ui/known-issues", include_in_schema=False)
+def ui_known_issues():
+    return HTMLResponse(help_center.known_issues_html())

@@ -10,14 +10,19 @@
   <header>
     <h1>MobilityTrack</h1>
     <p class="sub">International business travel days per country - synthetic demo data</p>
+    <nav class="topnav" aria-label="Help">
+      <a href="/ui">Travel days</a>
+      <a id="nav-help" href="/ui/help">Help Center</a>
+      <a id="nav-known-issues" href="/ui/known-issues">Known issues</a>
+    </nav>
   </header>
   <main>
     <section class="card">
       <h2>1. Sign in</h2>
       <div class="row">
-        <label>Client ID <input id="client-id" value="ald-admin"></label>
-        <label>Client secret <input id="client-secret" type="password" value="ald-admin-demo"></label>
-        <button id="login-btn" type="button">Get token</button>
+        <label><span class="lbl">Client ID <span class="help" data-for="client-id" data-help="The API client ID your firm administrator gave you, for example ald-admin. It decides which firm's data you can see.">?</span></span><input id="client-id" value="ald-admin"></label>
+        <label><span class="lbl">Client secret <span class="help" data-for="client-secret" data-help="The secret that goes with the client ID. Never paste it into a support ticket or email.">?</span></span><input id="client-secret" type="password" value="ald-admin-demo"></label>
+        <span class="act"><button id="login-btn" type="button">Get token</button><span class="help" data-for="login-btn" data-help="Signs you in and gets an access token. Tokens last 60 minutes; if you see Error 401 AUTH_EXPIRED, click Get token again.">?</span></span>
       </div>
       <p id="login-status" class="muted">Not signed in</p>
     </section>
@@ -26,19 +31,19 @@
       <h2>2. Submit a travel record</h2>
       <form id="travel-form" onsubmit="return false;">
         <div class="row">
-          <label>Employee ID <input id="employee-id" value="E00003"></label>
-          <label>Country
+          <label><span class="lbl">Employee ID <span class="help" data-for="employee-id" data-help="Your firm's employee number, for example E00003. You can only add trips for employees of your own firm.">?</span></span><input id="employee-id" value="E00003"></label>
+          <label><span class="lbl">Country <span class="help" data-for="country" data-help="Country visited, as a two-letter ISO code (IN = India, GB = United Kingdom, AE = United Arab Emirates).">?</span></span>
             <select id="country">
               <option>IN</option><option>US</option><option>GB</option><option>DE</option>
               <option>SG</option><option>AE</option><option>JP</option><option>FR</option>
               <option>NL</option><option>AU</option><option>CA</option><option>CH</option>
             </select>
           </label>
-          <label>Start date <input id="start-date" type="date" value="2026-12-23"></label>
-          <label>End date <input id="end-date" type="date" value="2026-12-24"></label>
-          <label>Purpose <input id="purpose" value="client workshop"></label>
+          <label><span class="lbl">Start date <span class="help" data-for="start-date" data-help="First day in the country. Arrival day counts as a full day. Feeds may send YYYY-MM-DD or DD-MM-YYYY.">?</span></span><input id="start-date" type="date" value="2026-12-23"></label>
+          <label><span class="lbl">End date <span class="help" data-for="end-date" data-help="Last day in the country (departure day counts). Must be on or after the start date.">?</span></span><input id="end-date" type="date" value="2026-12-24"></label>
+          <label><span class="lbl">Purpose <span class="help" data-for="purpose" data-help="Short reason for the trip, for example client workshop. Up to 80 characters.">?</span></span><input id="purpose" value="client workshop"></label>
         </div>
-        <button id="submit-btn" type="button">Submit travel record</button>
+        <span class="act"><button id="submit-btn" type="button">Submit travel record</button><span class="help" data-for="submit-btn" data-help="Saves the trip. You will see Saved TR-... or an error code. Sending the same trip twice does not create a duplicate.">?</span></span>
       </form>
       <p id="submit-status" class="muted"></p>
     </section>
@@ -46,15 +51,21 @@
     <section class="card">
       <h2>3. Days per country</h2>
       <div class="row">
-        <label>Employee ID <input id="lookup-id" value="E00003"></label>
-        <button id="lookup-btn" type="button">Show days</button>
+        <label><span class="lbl">Employee ID <span class="help" data-for="lookup-id" data-help="Employee whose days per country you want to see. Only employees of your firm are shown.">?</span></span><input id="lookup-id" value="E00003"></label>
+        <span class="act"><button id="lookup-btn" type="button">Show days</button><span class="help" data-for="lookup-btn" data-help="Loads the total days per country for the year shown in the table header.">?</span></span>
       </div>
       <table id="days-table">
-        <thead><tr><th>Country</th><th>Days (2026)</th><th>183-day flag</th></tr></thead>
+        <thead><tr>
+          <th>Country <span class="help" data-for="col-country" data-help="Two-letter ISO code of the country visited.">?</span></th>
+          <th>Days (2026) <span class="help" data-for="col-days" data-help="Calendar days in the country in 2026, counting arrival and departure days. Trips are added together, so check for overlapping trips if a total looks high.">?</span></th>
+          <th>183-day flag <span class="help" data-for="col-flag" data-help="FLAG means 183 days or more in the country this year, a common tax-residence threshold. Check with your tax adviser.">?</span></th>
+        </tr></thead>
         <tbody></tbody>
       </table>
     </section>
   </main>
+  <div id="help-tip" role="tooltip" hidden></div>
   <script src="/ui/app.js"></script>
+  <script src="/ui/help.js"></script>
 </body>
 </html>
