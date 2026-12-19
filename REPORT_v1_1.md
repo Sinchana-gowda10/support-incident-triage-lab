@@ -24,16 +24,16 @@ All values below were measured on 2026-12-19 from the code, the generated files,
 
 | # | Theme | Tickets | Incident-driven (share in incident week) | Closest incident (cosine similarity) |
 |---|---|---:|---|---|
-| 1 | Feature requests (alerts, export, year) | 32 | no (22%) | INC-003 (0.39, weak) |
+| 1 | Feature requests (alerts, export, year) | 32 | no (22%) | INC-003 (0.39) |
 | 2 | Submit button does nothing | 32 | yes (62%) | INC-004 (0.58) |
 | 3 | Slow travel history | 21 | no (43%) | INC-006 (0.51) |
 | 4 | Partner date format rejected (422) | 17 | yes (53%) | INC-002 (0.68) |
 | 5 | Integration 401 / token rejected | 16 | yes (81%) | INC-001 (0.59) |
 | 6 | Duplicate trips and false 183-day flags | 15 | yes (67%) | INC-003 (0.48) |
-| 7 | Other firms' data in reports | 11 | yes (82%) | INC-005 (0.39, weak) |
+| 7 | Other firms' data in reports | 11 | yes (82%) | INC-005 (0.39) |
 | 8 | How-to and field help questions | 6 | no (17%) | none |
 
-"Weak" means a similarity below 0.45, which the analysis does not count as an incident match.
+Incidents are linked when cosine similarity is 0.15 or more. A theme is incident-driven when at least half of its tickets arrive in the incident week (7-14 Dec 2026, as defined in `triage_lab/feedback.py`). Feature requests share 183-day wording with INC-003 but are steady demand, not an incident spike.
 Slow travel history is an early-warning theme: 12 of its 21 tickets arrived before the incident week.
 
 ## Facts for resume
