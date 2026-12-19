@@ -1,0 +1,119 @@
+# Test plan - MobilityTrack v1.1.0
+
+Release v1.1.0 adds feedback synthesis, user stories and in-app help to the v1.0.0 incident lab. This plan
+covers the new features and the regression suite that protects the six incident fixes (INC-001 to INC-006).
+
+## 1. Scope
+
+In scope:
+
+| Area | What is tested | Stories |
+|---|---|---|
+| Feedback synthesis | Synthetic dataset shape and reproducibility, text cleaning, TF-IDF + KMeans clustering quality, theme labels, links from themes to incidents, weekly trend, generated docs match the analysis | supports all |
+| Backlog | Story format, Given/When/Then criteria, RICE arithmetic and priority rule, generated docs up to date | US-01 to US-10 |
+| In-app help | "?" tooltips on every field and action (hover, keyboard focus, Escape), Help Center built from KB articles, Known issues page | US-07, US-08, US-09 |
+| Regression | Auth, date parsing, idempotent loads, UI script/page ids, tenant isolation, Query vs Scan path, SQL validation | US-01 to US-06 |
+
+Out of scope: real AWS (moto emulates DynamoDB, S3, CloudWatch), load testing beyond the INC-006 latency
+drill, browsers other than Chromium, translation, and US-10 (in the backlog and not built).
+
+## 2. Approach
+
+| Level | Tool | Where |
+|---|---|---|
+| Unit | pytest | `tests/test_feedback.py`, `tests/test_backlog.py`, `tests/test_dates.py`, `tests/test_auth.py` |
+| API / integration | pytest + FastAPI TestClient + moto `mock_aws` | `tests/test_help_center.py`, `tests/test_tenant_isolation.py`, `tests/test_query_path.py`, `tests/test_loader.py` |
+| Data | pytest + PostgreSQL (pgserver) + DuckDB | `tests/test_sql_validation.py`, `tests/test_athena_style.py` |
+| End-to-end UI | Playwright (Chromium, headless) against a live uvicorn server in the moto-mocked fixture | `tests/test_ui_help_e2e.py` |
+| Static UI check | pytest (every id the script uses exists in the page) | `tests/test_ui.py` |
+| API contract | Postman collection run with newman | `postman/` (manual, `npm run newman`) |
+
+Principles:
+
+- Each incident has a **fault-reproduction test**: the fault is switched on with `INJECT_FAULTS` and the test
+  shows that the old bug comes back. This proves the regression test would catch the bug.
+- Generated documents (`feedback_themes.md`, `user_stories.md`) are checked against a fresh recomputation, so
+  the numbers in the docs cannot drift from the code.
+- Browser tests fail on any uncaught JavaScript error on the page.
+
+## 3. Environments
+
+| Item | Version |
+|---|---|
+| OS | Windows 11 (developer laptop) |
+| Python | 3.12.10 in `.venv` |
+| pytest | 9.2.0 |
+| Playwright | 1.65.3, Chromium headless |
+| FastAPI / uvicorn | 0.166.0 / 0.56.0 |
+| moto | in-process `mock_aws`, region ap-south-1 |
+| scikit-learn / pandas / numpy | 1.6.1 / 3.1.2 / 2.5.5 |
+| Test data | `tests/conftest.py` seed (3 employees, 2 firms, 44 trips); `data/feedback/user_feedback.csv` (150 tickets, seed 7) |
+
+Command: `.venv\Scripts\python -m pytest -q` (Playwright tests need `python -m playwright install chromium` once).
+
+## 4. Entry and exit criteria
+
+Entry:
+
+- The code builds and `python -m triage_lab.feedback` and `python -m triage_lab.backlog` run without errors.
+- Chromium is installed for Playwright.
+- The v1.0.0 regression suite (47 tests) passes on the release branch before any new work is merged.
+
+Exit (release v1.1.0):
+
+- 100% of automated tests pass, with no skipped tests.
+- Every user story with status Done and every incident INC-001 to INC-006 has at least one passing test in the
+  traceability matrix below. `tests/test_traceability.py` checks this automatically.
+- No uncaught JavaScript errors on `/ui`, `/ui/help` or `/ui/known-issues`.
+- Help articles do not show internal Tier 1 routing steps.
+- No open P1 or P2 defects. Open known issues are listed on `/ui/known-issues` with a workaround.
+
+## 5. Risks and mitigations
+
+| Risk | Impact | Mitigation |
+|---|---|---|
+| Feedback data is synthetic, so the themes reflect the generator, not real users | Product decisions based on invented volumes | Stated in `feedback_themes.md`; purity against hidden labels is tested (>= 0.75) so the method, not the numbers, is what is validated |
+| KMeans results change with library versions | Theme sizes in docs no longer match | Versions pinned; fixed random seed; test compares docs with recomputation |
+| Help Center leaks internal support steps | Customers see routing rules and runbook names | Only Symptom, Cause and Resolution sections are rendered; test asserts "Tier 1" never appears |
+| Tooltip markup breaks the existing form | Repeat of INC-004 (Submit does nothing) | `test_script_ids_exist_in_page` plus an end-to-end sign-in, submit and lookup run |
+| Browser tests are flaky | False failures block the release | Waits on page state (selectors, URL), not fixed sleeps; one fixed 2.2 s wait only for the token-expiry test |
+| moto behaviour differs from real AWS | Bugs only seen in AWS | Same boto3 code path; a run against real AWS is documented in the README |
+| Expired token is not renewed by the page (KI-007) | Users see 401 after 60 minutes | Listed as an open known issue with a workaround; behaviour pinned by a test |
+
+## 6. Traceability matrix
+
+### User stories
+
+| Story | Requirement | Automated tests |
+|---|---|---|
+| US-01 | Bearer scheme accepted in any case; specific 401 codes | `test_auth.py::test_lowercase_bearer_scheme_accepted`, `test_auth.py::test_inc001_fault_reproduces_401`, `test_auth.py::test_expired_token`, `test_auth.py::test_missing_token`, `test_auth.py::test_wrong_scheme`, `test_auth.py::test_tampered_token`, `test_auth.py::test_wrong_client_secret` |
+| US-02 | DD-MM-YYYY accepted and stored as ISO; invalid dates 422 | `test_dates.py::test_partner_dmy_date_normalised`, `test_dates.py::test_post_travel_with_partner_dates`, `test_dates.py::test_invalid_dates_rejected`, `test_dates.py::test_post_travel_end_before_start`, `test_dates.py::test_iso_date`, `test_dates.py::test_inc002_fault_rejects_partner_format` |
+| US-03 | Re-delivered files skipped; no duplicate trips; safe fix | `test_loader.py::test_redelivered_file_is_skipped`, `test_loader.py::test_same_rows_in_renamed_file_do_not_duplicate`, `test_loader.py::test_inc003_fault_reproduces_duplicates`, `test_dates.py::test_post_travel_is_idempotent_by_natural_key`, `test_sql_validation.py::test_f01_removes_duplicates_with_backup`, `test_sql_validation.py::test_false_flag_identified` |
+| US-04 | Submit saves or shows an error; page ids match script | `test_ui.py::test_script_ids_exist_in_page`, `test_ui.py::test_ui_assets_served`, `test_ui.py::test_inc004_fault_detected_by_same_check`, `test_ui_help_e2e.py::test_existing_flows_still_work_with_help` |
+| US-05 | Reports only contain the caller's firm; role checks | `test_tenant_isolation.py::test_admin_cannot_request_other_firm`, `test_tenant_isolation.py::test_own_firm_report_only_contains_own_rows`, `test_tenant_isolation.py::test_viewer_cannot_run_report`, `test_tenant_isolation.py::test_viewer_cannot_create_travel`, `test_tenant_isolation.py::test_employee_of_other_firm_is_404`, `test_tenant_isolation.py::test_inc005_fault_leaks_other_firm` |
+| US-06 | Tenant-scoped GSI Query, operation logged | `test_query_path.py::test_fixed_path_uses_query`, `test_query_path.py::test_query_is_tenant_scoped`, `test_query_path.py::test_request_log_records_ddb_operation`, `test_query_path.py::test_inc006_fault_scans_whole_table` |
+| US-07 | "?" on every field and action; hover, focus, Escape; flows unchanged | `test_help_center.py::test_every_field_and_action_has_help`, `test_ui_help_e2e.py::test_every_field_and_action_has_a_help_icon`, `test_ui_help_e2e.py::test_tooltip_on_hover_and_focus_and_escape`, `test_ui_help_e2e.py::test_keyboard_user_can_tab_to_help`, `test_ui_help_e2e.py::test_clicking_help_in_label_keeps_focus_on_icon`, `test_ui_help_e2e.py::test_existing_flows_still_work_with_help` |
+| US-08 | Help Center lists KB-001 to KB-006; public sections only; 404 | `test_help_center.py::test_help_center_lists_every_kb_article`, `test_help_center.py::test_article_shows_public_sections_only`, `test_help_center.py::test_unknown_article_is_404_with_link_back`, `test_help_center.py::test_article_html_is_escaped`, `test_ui_help_e2e.py::test_help_center_lists_articles_and_opens_one` |
+| US-09 | Known issues with status, workaround and KB link | `test_help_center.py::test_known_issues_page`, `test_ui_help_e2e.py::test_known_issues_page_shows_status_and_workarounds`, `test_ui_help_e2e.py::test_known_issue_ki007_expired_token_reproduces` |
+| US-10 | 183-day early alert | Not built (backlog). No tests yet. |
+
+### Incidents
+
+| Incident | Fault-reproduction test | Regression tests | Story |
+|---|---|---|---|
+| INC-001 | `test_auth.py::test_inc001_fault_reproduces_401` | `test_auth.py::test_lowercase_bearer_scheme_accepted` | US-01 |
+| INC-002 | `test_dates.py::test_inc002_fault_rejects_partner_format` | `test_dates.py::test_partner_dmy_date_normalised`, `test_dates.py::test_post_travel_with_partner_dates` | US-02 |
+| INC-003 | `test_loader.py::test_inc003_fault_reproduces_duplicates` | `test_loader.py::test_redelivered_file_is_skipped`, `test_sql_validation.py::test_summary_counts`, `test_sql_validation.py::test_each_validation_query` | US-03 |
+| INC-004 | `test_ui.py::test_inc004_fault_detected_by_same_check` | `test_ui.py::test_script_ids_exist_in_page`, `test_ui_help_e2e.py::test_existing_flows_still_work_with_help` | US-04 |
+| INC-005 | `test_tenant_isolation.py::test_inc005_fault_leaks_other_firm` | `test_tenant_isolation.py::test_admin_cannot_request_other_firm`, `test_tenant_isolation.py::test_own_firm_report_only_contains_own_rows` | US-05 |
+| INC-006 | `test_query_path.py::test_inc006_fault_scans_whole_table` | `test_query_path.py::test_fixed_path_uses_query`, `test_query_path.py::test_query_is_tenant_scoped` | US-06 |
+
+### Supporting analysis
+
+| Artifact | Tests |
+|---|---|
+| Feedback themes (`docs/product/feedback_themes.md`) | `test_feedback.py::test_dataset_shape_and_columns`, `test_feedback.py::test_committed_csv_matches_generator`, `test_feedback.py::test_clean`, `test_feedback.py::test_label_rules_whole_word_and_fallback`, `test_feedback.py::test_purity_helper`, `test_feedback.py::test_themes_cover_every_ticket`, `test_feedback.py::test_clustering_recovers_latent_themes`, `test_feedback.py::test_each_incident_linked_to_its_theme`, `test_feedback.py::test_how_to_theme_has_no_incident`, `test_feedback.py::test_incident_week_spike`, `test_feedback.py::test_written_outputs_match_analysis` |
+| User stories (`docs/product/user_stories.md`) | `test_backlog.py::test_stories_have_format_criteria_and_rice`, `test_backlog.py::test_every_incident_has_a_story`, `test_backlog.py::test_committed_docs_are_up_to_date` |
+| Athena-style evidence queries | `test_athena_style.py::test_athena_queries`, `test_athena_style.py::test_path_pseudo_column_is_s3_uri` |
+| SQL safe fix (INC-003 follow-up) | `test_sql_validation.py::test_f02_and_f03_quarantine` |
+| This matrix | `test_traceability.py::test_matrix_references_real_tests`, `test_traceability.py::test_every_story_and_incident_is_traced`, `test_traceability.py::test_all_test_functions_are_traced` |
