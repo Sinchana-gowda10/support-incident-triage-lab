@@ -1,0 +1,83 @@
+# Service level indicators, objectives and alert rules for the MobilityTrack API (fictional).
+# Evaluated by `python -m triage_lab slo-report` and `python -m triage_lab alerts` from the
+# JSON request logs (logs/api_*.jsonl) and the SFTP file registry (DynamoDB).
+#
+# Ratio SLOs: SLI = good / valid requests. Error budget = 1 - target.
+# Burn rate = observed bad share / error budget (1.0 = budget spent exactly at the window's end).
+
+service: mobilitytrack-api
+window_minutes: 60            # SLO evaluation window (rolling, ending at the evaluation time)
+exclude_routes: ["/health"]   # load-balancer and probe health checks are not user traffic
+
+slos:
+  - id: availability
+    description: Share of API requests not answered with a server error (5xx)
+    kind: ratio
+    bad_status: ["5xx"]
+    target: 0.995
+
+  - id: latency_p95
+    description: 95% of API requests answered within 1000 ms (equivalently, p95 latency <= 1000 ms)
+    kind: latency
+    percentile: 95
+    threshold_ms: 1000
+    target: 0.95
+
+  - id: error_rate
+    description: Share of requests failing with a contract or server error (422 and 5xx; 401/403/404 are tracked separately)
+    kind: ratio
+    bad_status: [422, "5xx"]
+    target: 0.98
+
+  - id: auth_failure_rate
+    description: Share of requests rejected with 401 Unauthorized (valid clients should almost never see one)
+    kind: ratio
+    bad_status: [401]
+    target: 0.99
+
+  - id: data_freshness
+    description: The newest successful SFTP travel-feed load is at most 26 hours old (daily feed + 2 h grace)
+    kind: freshness
+    max_age_hours: 26
+
+# Alert rules: evaluated after every run over a short window ending at the evaluation time.
+# Each rule has a matching CloudWatch metric filter + alarm (created in moto by `alerts --cloudwatch`).
+alerts:
+  - id: api-5xx-spike
+    description: 5 or more 5xx responses in 5 minutes
+    severity: P1
+    metric: count
+    status: ["5xx"]
+    window_minutes: 5
+    threshold: 5
+    cloudwatch_alarm: triage-lab-Api5xxCount-high
+    runbook: docs/runbooks/RB-cloudwatch-logs-triage.md
+
+  - id: api-401-spike
+    description: 20 or more 401 responses in 5 minutes
+    severity: P2
+    metric: count
+    status: [401]
+    window_minutes: 5
+    threshold: 20
+    cloudwatch_alarm: triage-lab-Api401Count-high
+    runbook: docs/runbooks/RB-api-401-triage.md
+
+  - id: api-p95-latency-high
+    description: p95 latency of /employees routes above 1500 ms in 5 minutes (at least 20 requests)
+    severity: P3
+    metric: p95_latency_ms
+    route_prefix: /employees
+    window_minutes: 5
+    min_requests: 20
+    threshold: 1500
+    cloudwatch_alarm: triage-lab-ApiLatencyP95-high
+    runbook: docs/runbooks/RB-log-search-athena-style.md
+
+  - id: data-stale
+    description: Newest successful SFTP load older than 26 hours (or no successful load at all)
+    severity: P2
+    metric: freshness_hours
+    threshold: 26
+    cloudwatch_alarm: triage-lab-DataFreshnessHours-high
+    runbook: docs/runbooks/RB-sftp-file-reprocess.md

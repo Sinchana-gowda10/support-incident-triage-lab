@@ -65,12 +65,13 @@ def ingest(_args) -> int:
 
 def serve(args) -> int:
     import uvicorn
-    uvicorn.run("triage_lab.api:app", host=config.API_HOST, port=args.port, log_level="info")
+    uvicorn.run("triage_lab.api:app", host=config.API_BIND, port=args.port, log_level="info")
     return 0
 
 
 def drill(args) -> int:
-    from . import drill as drill_mod, faults
+    from . import drill as drill_mod
+    from . import faults
     incidents = sorted(faults.INCIDENTS) if args.all else [args.incident.upper()]
     summary = drill_mod.run(incidents)
     _print(summary)
@@ -110,6 +111,8 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("sync", help="refresh the PostgreSQL reporting replica").set_defaults(func=sync)
     sub.add_parser("report", help="collect measured metrics into evidence/report").set_defaults(func=report)
     sub.add_parser("stop-services", help="stop background services").set_defaults(func=stop_services)
+    from . import cli_v2
+    cli_v2.register(sub)
     args = parser.parse_args(argv)
     return args.func(args)
 

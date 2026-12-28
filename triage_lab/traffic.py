@@ -62,3 +62,34 @@ def percentile(values: list[float], p: float) -> float:
 def summarize_latency(ms: list[float]) -> dict:
     return {"requests": len(ms), "p50_ms": round(percentile(ms, 50), 1), "p95_ms": round(percentile(ms, 95), 1),
             "max_ms": round(max(ms), 1) if ms else 0.0, "mean_ms": round(statistics.fmean(ms), 1) if ms else 0.0}
+
+
+def synthetic_mix(base: str, n: int = 40) -> dict:
+    """Client traffic for the monitoring run: n integration calls (HR system style, lower-case
+    `bearer` scheme), n portal calls and n travel-history lookups, plus one portal travel create."""
+    s = requests.Session()
+    s.headers["User-Agent"] = UA
+    integ = token(base, "brm-hr-integration")
+    admin = token(base, "ald-admin")
+    brm, ald = employees_of("BRM", n), employees_of("ALD", n)
+    out: dict[str, dict] = {}
+    lat: list[float] = []
+
+    def record(kind: str, status: int, ms: float) -> None:
+        c = out.setdefault(kind, {"requests": 0, "2xx": 0, "4xx": 0, "5xx": 0})
+        c["requests"] += 1
+        c[f"{status // 100}xx"] = c.get(f"{status // 100}xx", 0) + 1
+        if kind == "travel_lookup":
+            lat.append(ms)
+
+    for i in range(n):
+        st, ms, _ = call(s, "GET", f"{base}/employees/{brm[i]}", headers={"Authorization": f"bearer {integ}"})
+        record("integration", st, ms)
+        st, ms, _ = call(s, "GET", f"{base}/employees/{ald[i]}", headers={"Authorization": f"Bearer {admin}"})
+        record("portal", st, ms)
+        st, ms, _ = call(s, "GET", f"{base}/employees/{ald[i]}/travel", headers={"Authorization": f"Bearer {admin}"})
+        record("travel_lookup", st, ms)
+    payload = drill_payloads("ALD", 1)[0]
+    st, ms, _ = call(s, "POST", f"{base}/travel", json=payload, headers={"Authorization": f"Bearer {admin}"})
+    record("travel_create", st, ms)
+    return {"base": base, "by_kind": out, "travel_lookup_latency": summarize_latency(lat)}
