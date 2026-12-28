@@ -2,6 +2,59 @@
 
 All notable changes to this project. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.0.0] - 2026-12-28
+
+Production-support / on-call release: CI/CD, containers, Linux on-call tooling, SLOs and alerting,
+synthetic monitoring with a status page, automated ticket triage and knowledge-base generation.
+The v1 incident results and records are unchanged.
+
+### Added
+- **CI/CD (GitHub Actions):** `ci.yml` runs ruff, the full pytest suite with coverage on Linux (moto,
+  embedded PostgreSQL, SFTP, Playwright), shellcheck, a secret scan, newman against the API started in CI,
+  and a Docker build + compose stack test. `release.yml` publishes the image to
+  `ghcr.io/sinchana-gowda10/support-incident-triage-lab` on a version tag and verifies it starts healthy.
+  Workflows never commit to the repository.
+- **Containerised stack:** multi-stage `Dockerfile` (python:3.12-slim, non-root user, `HEALTHCHECK` on
+  `/health`) and `docker-compose.yml` with api, moto, postgres and sftp, each with a healthcheck and
+  `depends_on: service_healthy`. Built and run only in CI.
+- **Linux on-call toolkit** (`scripts/oncall/`): `log_triage.sh` (jq + awk: top error codes, 4xx/5xx per
+  route, p95 per route, request ids per error for a time window), `probe.sh` (curl synthetic checks with
+  latency and exit codes), `sysinfo.sh` (processes, ports, disk, memory). All five runbooks now list the
+  exact commands. `scripts/secret_scan.sh` scans tracked files and commits.
+- **SLOs and alerting** (`monitoring/slo.yaml`, `python -m triage_lab slo-report`, `alerts`): availability,
+  p95 latency, error rate, auth-failure rate and data freshness with error-budget burn rates; alert rules
+  for 5xx spikes, 401 spikes, p95 latency and stale data, each backed by a CloudWatch metric filter and
+  alarm (created in moto).
+- **Synthetic monitoring** (`synthetic-monitoring.yml`, every 6 hours + manual): starts the stack, sends
+  client traffic, runs the probes, SLO report and alert rules, publishes a static status page to GitHub
+  Pages and opens / updates / closes an "On-call alert <date>" issue. Supports game-day fault injection.
+- **Ticket triage** (`python -m triage_lab tickets ...`, SQLite): intake of the 150 feedback tickets and new
+  tickets, auto-triage from the text (priority, category, matched incident/KB, owner team, SLA due times,
+  first response from the KB article), lifecycle with timestamps, queue, SLA report, accuracy metrics and
+  ADO-style escalation records.
+- **KB generation** (`python -m triage_lab kb generate`): draft KB articles and post-incident reviews from
+  the incident record, change record and request logs (deterministic templates; drafts in
+  `docs/kb/drafts/`, reviews in `docs/reviews/`). Optional LLM rewrite behind a guardrail that rejects any
+  number, id or error code not in the source records; skipped when no key is set.
+- 64 new tests (144 in total) for the on-call scripts (exit codes via subprocess), SLO math, alert rules,
+  CloudWatch alarms, the status page, ticket triage, lifecycle and SLA logic, and KB generation.
+- `pyproject.toml` (ruff, pytest, coverage settings), `requirements-dev.txt`, `requirements-runtime.txt`.
+
+### Changed
+- `API_HOST`/`API_BIND` and `SFTP_HOST`/`SFTP_BIND` can be set from the environment (containers listen on
+  0.0.0.0 and reach services by name). Defaults are unchanged (127.0.0.1).
+- API version reported by `/docs` is 2.0.0. `requirements.txt` adds PyYAML 6.0.4.
+- Import order and `datetime.UTC` modernisation from ruff's autofix in a few v1 modules (no behaviour change).
+- The v1 drill request logs are kept as evidence in `evidence/v2/request_logs/` (inputs for the KB
+  generator and the log-triage tests).
+
+### Known issues
+- AWS is emulated with moto: CloudWatch alarms are stored but not evaluated by moto, so the alert-rule engine
+  sets their state. Real CloudWatch would evaluate the same filters and thresholds itself.
+- Ticket triage accuracy is measured on the same synthetic tickets the rules were written against
+  (in-sample); see REPORT_v2.md.
+- KI-007 and KI-008 from 1.1.0 are still open.
+
 ## [1.1.0] - 2026-12-19
 
 Product analyst release: what users report, what to build next, and self-service help in the app.

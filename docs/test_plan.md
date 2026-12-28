@@ -1,4 +1,4 @@
-# Test plan - MobilityTrack v1.1.0
+# Test plan - MobilityTrack v2.0.0
 
 Release v1.1.0 adds feedback synthesis, user stories and in-app help to the v1.0.0 incident lab. This plan
 covers the new features and the regression suite that protects the six incident fixes (INC-001 to INC-006).
@@ -26,7 +26,9 @@ drill, browsers other than Chromium, translation, and US-10 (in the backlog and 
 | Data | pytest + PostgreSQL (pgserver) + DuckDB | `tests/test_sql_validation.py`, `tests/test_athena_style.py` |
 | End-to-end UI | Playwright (Chromium, headless) against a live uvicorn server in the moto-mocked fixture | `tests/test_ui_help_e2e.py` |
 | Static UI check | pytest (every id the script uses exists in the page) | `tests/test_ui.py` |
-| API contract | Postman collection run with newman | `postman/` (manual, `npm run newman`) |
+| API contract | Postman collection run with newman | `postman/`; CI runs it against the host API and the containerised API |
+| On-call scripts | pytest + subprocess (Bash) against a live uvicorn server | `tests/test_oncall_scripts.py` |
+| Operations | pytest (SLO math, alert rules, moto CloudWatch alarms, ticket triage, KB generation, status page) | `tests/test_monitoring.py`, `tests/test_tickets.py`, `tests/test_kbgen.py`, `tests/test_status_page.py` |
 
 Principles:
 
@@ -117,3 +119,13 @@ Exit (release v1.1.0):
 | Athena-style evidence queries | `test_athena_style.py::test_athena_queries`, `test_athena_style.py::test_path_pseudo_column_is_s3_uri` |
 | SQL safe fix (INC-003 follow-up) | `test_sql_validation.py::test_f02_and_f03_quarantine` |
 | This matrix | `test_traceability.py::test_matrix_references_real_tests`, `test_traceability.py::test_every_story_and_incident_is_traced`, `test_traceability.py::test_all_test_functions_are_traced` |
+
+### v2.0.0 operations
+
+| Area | Tests |
+|---|---|
+| On-call toolkit (`scripts/oncall/*.sh`, `scripts/secret_scan.sh`): exit codes and output | `test_oncall_scripts.py::test_log_triage_summarises_incident_logs_and_matches_python_p95`, `test_oncall_scripts.py::test_log_triage_exit_1_when_server_errors`, `test_oncall_scripts.py::test_log_triage_time_window_and_route_filter`, `test_oncall_scripts.py::test_log_triage_error_exit_codes`, `test_oncall_scripts.py::test_probe_passes_against_healthy_api`, `test_oncall_scripts.py::test_probe_detects_inc001_lowercase_bearer_401`, `test_oncall_scripts.py::test_probe_latency_threshold_and_usage`, `test_oncall_scripts.py::test_probe_unreachable_api_fails`, `test_oncall_scripts.py::test_sysinfo_ports_and_thresholds`, `test_oncall_scripts.py::test_sysinfo_usage_errors`, `test_oncall_scripts.py::test_secret_scan_flags_keys_and_allows_demo_values` |
+| SLIs / SLOs, error budgets, alert rules, CloudWatch filters and alarms (`monitoring/slo.yaml`) | `test_monitoring.py::test_percentile_nearest_rank`, `test_monitoring.py::test_status_selectors`, `test_monitoring.py::test_error_budget_math`, `test_monitoring.py::test_slo_report_pass_and_fail`, `test_monitoring.py::test_latency_slo_and_window`, `test_monitoring.py::test_alert_rules_thresholds`, `test_monitoring.py::test_latency_and_stale_rules`, `test_monitoring.py::test_rules_on_recorded_v1_drill_logs`, `test_monitoring.py::test_read_logs_skips_torn_lines`, `test_monitoring.py::test_cloudwatch_filters_and_alarm_states`, `test_monitoring.py::test_freshness_from_registry`, `test_monitoring.py::test_cli_slo_report_and_alerts` |
+| Status page generator (synthetic monitoring) | `test_status_page.py::test_parse_probe_lines`, `test_status_page.py::test_uptime_and_history_cap`, `test_status_page.py::test_render_sections_and_degraded_banner`, `test_status_page.py::test_render_escapes_and_handles_bad_history` |
+| Ticket triage, lifecycle, SLA clock, escalation records | `test_tickets.py::test_classify`, `test_tickets.py::test_question_with_failure_signal_is_not_howto`, `test_tickets.py::test_first_response_uses_only_public_kb_sections`, `test_tickets.py::test_business_hours_clock`, `test_tickets.py::test_due_times_follow_policy`, `test_tickets.py::test_lifecycle_and_timestamps`, `test_tickets.py::test_invalid_transitions_and_empty_text`, `test_tickets.py::test_sla_status_pending_at_risk_breached`, `test_tickets.py::test_ingest_feedback_accuracy_and_reports`, `test_tickets.py::test_escalation_record`, `test_tickets.py::test_tickets_cli` |
+| KB draft + post-incident review generation, Help Center contract, LLM guardrail | `test_kbgen.py::test_draft_parses_with_help_center_parser`, `test_kbgen.py::test_drafts_pass_help_center_routes`, `test_kbgen.py::test_draft_content_comes_from_records`, `test_kbgen.py::test_post_incident_review`, `test_kbgen.py::test_generation_is_deterministic_and_committed_drafts_are_current`, `test_kbgen.py::test_section_coverage_against_hand_written`, `test_kbgen.py::test_unknown_incident`, `test_kbgen.py::test_llm_skipped_without_key`, `test_kbgen.py::test_guardrail_rejects_invented_facts`, `test_kbgen.py::test_llm_rewrite_accepted_and_rejected` |
