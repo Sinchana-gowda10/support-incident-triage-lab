@@ -1,0 +1,186 @@
+name: Synthetic monitoring
+
+# Every 6 hours (and on demand): start the containerised stack, send client traffic, run the
+# synthetic probes, compute SLOs, evaluate the alert rules (CloudWatch alarms in moto), publish
+# the status page to GitHub Pages, and open / update / close the on-call GitHub Issue.
+# Game day: run with inject_faults=INC-001 (401s) or INC-006 (latency) to exercise the alert path.
+# This workflow never commits to the repository; run history lives on the Pages site (history.json).
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      inject_faults:
+        description: "Fault to inject into the API build (game day)"
+        type: choice
+        options: ["none", "INC-001", "INC-006"]
+        default: "none"
+
+permissions:
+  contents: read
+  issues: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: synthetic-monitoring
+  cancel-in-progress: false
+
+env:
+  PAGES_URL: https://sinchana-gowda10.github.io/support-incident-triage-lab
+  FAULTS: ${{ github.event.inputs.inject_faults != 'none' && github.event.inputs.inject_faults || '' }}
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    outputs:
+      firing: ${{ steps.alerts.outputs.firing }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: python -m pip install -r requirements-runtime.txt
+      - name: build image
+        run: docker compose build
+
+      - name: deploy the stack (fault enabled = ${{ env.FAULTS || 'none' }})
+        run: |
+          now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+          echo "deploy_started_at=$(now)" >> timeline.txt
+          start=$(date +%s.%N)
+          INJECT_FAULTS="$FAULTS" API_INSTANCE=monitor docker compose up -d --wait --wait-timeout 180
+          echo "stack_startup_seconds=$(echo "$(date +%s.%N) - $start" | bc)" >> timeline.txt
+          echo "stack_healthy_at=$(now)" >> timeline.txt
+          docker compose ps --format '{{.Service}} {{.State}} {{.Health}}'
+          docker compose exec -T api python -m triage_lab seed > /dev/null
+          docker compose exec -T api python -m triage_lab ingest > ingest.json
+          echo "data_loaded_at=$(now)" >> timeline.txt
+
+      - name: client traffic
+        run: docker compose exec -T api python -m triage_lab traffic --base http://127.0.0.1:8000 --n 30 | tee traffic.json
+
+      - name: synthetic probes
+        run: |
+          rc=0; bash scripts/oncall/probe.sh -u http://127.0.0.1:8000 > probe.txt || rc=$?
+          cat probe.txt; echo "probe_exit=$rc" >> timeline.txt
+
+      - name: SLO report
+        run: |
+          mkdir -p run-logs
+          docker compose cp api:/app/logs/. run-logs/
+          python -m triage_lab slo-report --logs run-logs --json slo.json | tee slo.txt
+
+      - name: evaluate alert rules (+ CloudWatch alarm states in moto)
+        id: alerts
+        run: |
+          python -m triage_lab alerts --logs run-logs --cloudwatch --json alerts.json | tee alerts.txt
+          echo "alerts_evaluated_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> timeline.txt
+          firing=$(python -c "import json; print(','.join(json.load(open('alerts.json'))['firing']))")
+          echo "firing=$firing" >> "$GITHUB_OUTPUT"
+          echo "firing=$firing" >> timeline.txt
+          rc=0; bash scripts/oncall/log_triage.sh -d run-logs > diagnosis.txt || rc=$?
+          echo "log_triage_exit=$rc" >> timeline.txt
+
+      - name: status page
+        run: |
+          curl -fsSL "$PAGES_URL/history.json" -o history-in.json || echo "[]" > history-in.json
+          mode="${{ github.event_name }}"
+          python -m triage_lab status-page --run-id "${{ github.run_id }}" \
+            --url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --mode "$mode" --faults "$FAULTS" --probe probe.txt --slo slo.json --alerts alerts.json \
+            --history-in history-in.json --repo-url "${{ github.server_url }}/${{ github.repository }}" --out site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: on-call issue (open / update when firing, close on recovery)
+        if: github.ref == 'refs/heads/main'      # validation runs on other branches never touch issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FIRING: ${{ steps.alerts.outputs.firing }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          label="on-call"
+          gh label create "$label" --color B60205 --description "Synthetic monitoring alert" --force >/dev/null
+          open=$(gh issue list --state open --label "$label" --json number --jq '.[0].number // empty')
+          if [ -n "$FIRING" ]; then
+            title="On-call alert $(date -u +%Y-%m-%d)"
+            {
+              echo "**Alerts firing:** \`$FIRING\`  "
+              echo "**Run:** $RUN_URL  "
+              echo "**Injected fault (game day):** ${FAULTS:-none}  "
+              echo "**Status page:** $PAGES_URL/"
+              echo
+              echo "### Alert evaluation"; echo '```'; cat alerts.txt; echo '```'
+              echo "### Probes"; echo '```'; cat probe.txt; echo '```'
+              echo "### SLOs"; echo '```'; cat slo.txt; echo '```'
+              echo "### Diagnosis (scripts/oncall/log_triage.sh)"; echo '```'; cat diagnosis.txt; echo '```'
+              echo "### Timeline"; echo '```'; cat timeline.txt; echo '```'
+              echo "Runbooks: see \`monitoring/slo.yaml\` (runbook per alert rule)."
+            } > issue.md
+            if [ -n "$open" ]; then
+              gh issue comment "$open" --body-file issue.md
+              echo "issue_number=$open" >> timeline.txt
+              echo "issue_action=updated" >> timeline.txt
+            else
+              url=$(gh issue create --title "$title" --label "$label" --body-file issue.md)
+              echo "issue_number=${url##*/}" >> timeline.txt
+              echo "issue_action=opened" >> timeline.txt
+            fi
+            echo "issue_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> timeline.txt
+          elif [ -n "$open" ]; then
+            {
+              echo "**Recovered.** No alert rule is firing; probes and SLOs below."
+              echo
+              echo "Run: $RUN_URL"
+              echo '```'; cat probe.txt; echo; cat slo.txt; echo '```'
+              echo "### Timeline"; echo '```'; cat timeline.txt; echo '```'
+            } > recovery.md
+            gh issue close "$open" --comment "$(cat recovery.md)"
+            echo "issue_number=$open" >> timeline.txt
+            echo "issue_action=closed" >> timeline.txt
+            echo "issue_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> timeline.txt
+          fi
+          cat timeline.txt
+
+      - name: summary
+        if: always()
+        run: |
+          touch timeline.txt
+          {
+            echo "### Synthetic monitoring (fault: ${FAULTS:-none})"
+            echo '```'; cat timeline.txt probe.txt slo.txt alerts.txt 2>/dev/null; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: tear down
+        if: always()
+        run: docker compose down -v
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: monitoring-run
+          path: |
+            timeline.txt
+            traffic.json
+            probe.txt
+            slo.json
+            slo.txt
+            alerts.json
+            alerts.txt
+            diagnosis.txt
+            site/
+            run-logs/
+
+  deploy-status-page:
+    needs: monitor
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

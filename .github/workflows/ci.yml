@@ -1,0 +1,215 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint, shellcheck, secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install ruff==0.17.8 shellcheck-py==0.12.0.1
+      - name: ruff
+        run: ruff check --output-format=github .
+      - name: shellcheck
+        run: shellcheck scripts/*.sh scripts/oncall/*.sh
+      - name: secret scan (tracked files + full history)
+        run: bash scripts/secret_scan.sh --all-history
+
+  test:
+    name: pytest + coverage (moto, PostgreSQL, SFTP, Playwright)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - run: python -m pip install -r requirements-dev.txt
+      - run: npm ci
+      - name: Playwright browser
+        run: python -m playwright install --with-deps chromium
+      - name: pytest
+        run: |
+          python -m pytest -q -p no:cacheprovider \
+            --cov=triage_lab --cov-report=term --cov-report=xml:coverage.xml \
+            --junitxml=pytest-junit.xml | tee pytest.txt
+          {
+            echo "### pytest"
+            echo '```'
+            grep -E "passed|failed|^TOTAL" pytest.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: |
+            pytest.txt
+            pytest-junit.xml
+            coverage.xml
+
+  api-newman:
+    name: API + newman + on-call toolkit (host services)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - run: python -m pip install -r requirements.txt
+      - run: npm ci
+      - name: start services (moto, PostgreSQL, SFTP, API)
+        run: python -m triage_lab start-services
+      - name: seed + ingest
+        run: |
+          python -m triage_lab seed > seed.json
+          python -m triage_lab ingest > ingest.json
+      - name: newman (full collection)
+        run: |
+          mkdir -p newman
+          npx newman run postman/MobilityTrack.postman_collection.json \
+            -e postman/MobilityTrack.local.postman_environment.json \
+            -r cli,json,junit --reporter-json-export newman/newman.json \
+            --reporter-junit-export newman/newman.xml --color off --disable-unicode | tee newman/newman.txt
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          s = json.load(open("newman/newman.json"))["run"]["stats"]
+          print(f"### newman (host API)\nrequests {s['requests']['total']} (failed {s['requests']['failed']}), "
+                f"assertions {s['assertions']['total']} (failed {s['assertions']['failed']})")
+          PY
+      - name: on-call toolkit against the running services
+        run: |
+          bash scripts/oncall/probe.sh -u http://127.0.0.1:8000 | tee oncall-probe.txt
+          bash scripts/oncall/sysinfo.sh --ports api:8000,moto:5001,sftp:3373 | tee oncall-sysinfo.txt
+          rc=0; bash scripts/oncall/log_triage.sh -d logs --last 30 | tee oncall-log-triage.txt || rc=$?
+          echo "log_triage exit code: $rc (0 = no 5xx, 1 = 5xx present)"
+          test "$rc" -le 1
+      - name: SLO report + alert rules (CloudWatch alarms in moto)
+        run: |
+          python -m triage_lab slo-report --logs logs --json slo.json
+          python -m triage_lab alerts --logs logs --cloudwatch --json alerts.json
+      - name: stop services
+        if: always()
+        run: python -m triage_lab stop-services || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: api-newman-results
+          path: |
+            newman/
+            oncall-*.txt
+            seed.json
+            ingest.json
+            slo.json
+            alerts.json
+            logs/
+
+  container-stack:
+    name: Docker image + compose stack (API, moto, PostgreSQL, SFTP)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - run: npm ci
+      - name: build image
+        run: |
+          start=$(date +%s.%N)
+          docker compose build
+          end=$(date +%s.%N)
+          size=$(docker image inspect triage-lab:local --format '{{.Size}}')
+          echo "build_seconds=$(echo "$end - $start" | bc)" >> stack-metrics.txt
+          echo "image_size_bytes=$size" >> stack-metrics.txt
+          echo "image_size_mb=$(echo "scale=1; $size / 1000000" | bc)" >> stack-metrics.txt
+          docker image inspect triage-lab:local --format 'user={{.Config.User}} healthcheck={{json .Config.Healthcheck.Test}}'
+      - name: start stack and wait for every service to be healthy
+        run: |
+          start=$(date +%s.%N)
+          docker compose up -d --wait --wait-timeout 180
+          end=$(date +%s.%N)
+          echo "stack_startup_seconds=$(echo "$end - $start" | bc)" >> stack-metrics.txt
+          docker compose ps --format '{{.Service}} {{.State}} {{.Health}}' | tee compose-health.txt
+          test "$(grep -vc ' healthy$' compose-health.txt)" -eq 0
+      - name: seed + ingest inside the API container
+        run: |
+          docker compose exec -T api python -m triage_lab seed > seed.json
+          docker compose exec -T api python -m triage_lab ingest | tee ingest.json
+      - name: newman against the containerised API
+        run: |
+          mkdir -p newman
+          npx newman run postman/MobilityTrack.postman_collection.json \
+            -e postman/MobilityTrack.local.postman_environment.json \
+            --env-var baseUrl=http://127.0.0.1:8000 \
+            -r cli,json,junit --reporter-json-export newman/newman-container.json \
+            --reporter-junit-export newman/newman-container.xml --color off --disable-unicode | tee newman/newman-container.txt
+      - name: smoke test (probe.sh) + sysinfo
+        run: |
+          bash scripts/oncall/probe.sh -u http://127.0.0.1:8000 | tee smoke-probe.txt
+          bash scripts/oncall/sysinfo.sh --ports api:8000,moto:5001,sftp:3373,postgres:5432 | tee smoke-sysinfo.txt
+          docker compose exec -T api id | tee container-user.txt
+      - name: summary
+        if: always()
+        run: |
+          docker compose cp api:/app/logs ./container-logs || true
+          {
+            echo "### container stack"
+            echo '```'
+            cat stack-metrics.txt compose-health.txt 2>/dev/null || true
+            python3 - <<'PY' || true
+          import json
+          s = json.load(open("newman/newman-container.json"))["run"]["stats"]
+          print(f"newman (container): requests {s['requests']['total']} (failed {s['requests']['failed']}), "
+                f"assertions {s['assertions']['total']} (failed {s['assertions']['failed']})")
+          PY
+            tail -1 smoke-probe.txt 2>/dev/null || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: logs on failure
+        if: failure()
+        run: docker compose logs --no-color | tail -200
+      - name: tear down
+        if: always()
+        run: docker compose down -v
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: container-stack-results
+          path: |
+            stack-metrics.txt
+            compose-health.txt
+            container-user.txt
+            seed.json
+            ingest.json
+            newman/
+            smoke-*.txt
+            container-logs/

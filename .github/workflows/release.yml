@@ -1,0 +1,66 @@
+name: Release image
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/sinchana-gowda10/support-incident-triage-lab
+
+jobs:
+  image:
+    name: Build and publish to GHCR
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+            type=sha
+      - id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          provenance: false
+      - name: verify the published image
+        run: |
+          ref="${IMAGE}@${{ steps.build.outputs.digest }}"
+          docker pull "$ref"
+          size=$(docker image inspect "$ref" --format '{{.Size}}')
+          docker run -d --name smoke -p 8000:8000 "$ref"
+          for _ in $(seq 1 30); do
+            state=$(docker inspect smoke --format '{{.State.Health.Status}}')
+            [ "$state" = healthy ] && break
+            sleep 2
+          done
+          echo "health=$state"
+          curl -fsS http://127.0.0.1:8000/health
+          docker rm -f smoke
+          {
+            echo "### Published image"
+            echo "- image: \`${IMAGE}\`"
+            echo "- tags: $(echo '${{ steps.meta.outputs.tags }}' | tr '\n' ' ')"
+            echo "- digest: \`${{ steps.build.outputs.digest }}\`"
+            echo "- size: ${size} bytes ($((size / 1000000)) MB)"
+            echo "- container health after start: ${state}"
+          } >> "$GITHUB_STEP_SUMMARY"
+          test "$state" = healthy
