@@ -1,0 +1,4 @@
+FB-0003   P1  ESCALATED   exposure  KB-005  due 2026-12-28T16:52:17Z Security concern: the report lists another firm's employees 
+FB-0008   P1  ESCALATED   exposure  KB-005  due 2026-12-28T16:52:17Z We can see other clients' employee travel in our report expo
+FB-0009   P1  TRIAGED     dupes     KB-003  due 2026-12-28T16:52:17Z Trips appear twice after the file was delivered again, so da
+150 ticket(s) in queue (showing 3)

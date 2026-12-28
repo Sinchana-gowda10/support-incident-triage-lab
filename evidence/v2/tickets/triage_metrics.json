@@ -1,0 +1,20 @@
+{
+  "tickets": 150,
+  "category_accuracy": 0.9667,
+  "category_correct": 145,
+  "priority_accuracy": 1.0,
+  "priority_correct": 150,
+  "kb_matched": 101,
+  "kb_matched_share": 0.6733,
+  "kb_match_precision": 1.0,
+  "incident_theme_tickets": 106,
+  "incident_theme_kb_recall": 0.9528,
+  "auto_acknowledged": 119,
+  "misclassified": [
+    {
+      "label": "slow",
+      "predicted": "other",
+      "count": 5
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "as_of": "2026-12-28T12:52:40Z",
+  "tickets": 150,
+  "by_status": {
+    "TRIAGED": 137,
+    "ESCALATED": 13
+  },
+  "ack": {
+    "pending": 31,
+    "met": 119
+  },
+  "resolution": {
+    "within": 150
+  },
+  "by_priority": {
+    "P1": {
+      "tickets": 32,
+      "ack_met": 32,
+      "resolution_within": 32
+    },
+    "P2": {
+      "tickets": 31,
+      "ack_met": 31,
+      "resolution_within": 31
+    },
+    "P3": {
+      "tickets": 43,
+      "ack_met": 38,
+      "resolution_within": 43,
+      "ack_pending": 5
+    },
+    "P4": {
+      "tickets": 44,
+      "ack_pending": 26,
+      "resolution_within": 44,
+      "ack_met": 18
+    }
+  }
+}
