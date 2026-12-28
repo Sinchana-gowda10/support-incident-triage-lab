@@ -30,11 +30,13 @@ BUCKET = os.environ.get("DATA_BUCKET", "triage-lab-data")
 LOG_GROUP = os.environ.get("LOG_GROUP", "/triage-lab/api")
 
 # ---- Local services --------------------------------------------------------
-API_HOST = "127.0.0.1"
+API_HOST = os.environ.get("API_HOST", "127.0.0.1")        # where clients reach the API
+API_BIND = os.environ.get("API_BIND", API_HOST)           # interface the API listens on (0.0.0.0 in a container)
 API_PORT = int(os.environ.get("API_PORT", "8000"))
 DRILL_API_PORT = int(os.environ.get("DRILL_API_PORT", "8100"))
 MOTO_PORT = 5001
-SFTP_HOST = "127.0.0.1"
+SFTP_HOST = os.environ.get("SFTP_HOST", "127.0.0.1")      # where the feed client connects
+SFTP_BIND = os.environ.get("SFTP_BIND", SFTP_HOST)        # interface the SFTP server listens on
 SFTP_PORT = int(os.environ.get("SFTP_PORT", "3373"))
 SFTP_USER = os.environ.get("SFTP_USER", "travelfeed")
 SFTP_PASSWORD = os.environ.get("SFTP_PASSWORD", "local-demo-only")

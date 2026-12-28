@@ -18,3 +18,8 @@ __pycache__/
 .pytest_cache/
 node_modules/
 evidence/**/tmp/
+
+# test and coverage output
+.coverage
+coverage.xml
+pytest-junit.xml

@@ -15,7 +15,6 @@ import subprocess
 from pathlib import Path
 
 
-
 def _prefer_bundled_libpq() -> None:
     """Use psycopg's pure-Python implementation with the libpq.dll shipped by pgserver.
 

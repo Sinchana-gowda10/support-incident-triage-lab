@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Query, Request
@@ -17,7 +17,7 @@ from .errors import ApiError
 
 STATIC = Path(__file__).resolve().parent / "static"
 
-app = FastAPI(title="MobilityTrack API (fictional)", version="1.1.0")
+app = FastAPI(title="MobilityTrack API (fictional)", version="2.0.0")
 
 
 # --------------------------------------------------------------------------
@@ -184,7 +184,7 @@ def create_travel(body: TravelIn, request: Request, p: auth.Principal = Depends(
         "purpose": body.purpose,
         "source": "api",
         "source_file": "",
-        "loaded_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "loaded_at": datetime.now(UTC).isoformat(timespec="seconds"),
     }
     repository.put_travel(item)
     return item

@@ -1,2 +1,2 @@
 """Support Incident Triage Lab - MobilityTrack (fictional) support simulation."""
-__version__ = "1.0.0"
+__version__ = "2.0.0"

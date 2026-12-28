@@ -1,0 +1,37 @@
+[project]
+name = "support-incident-triage-lab"
+version = "2.0.0"
+description = "Production-support lab: incident drills, on-call tooling, SLO monitoring, ticket triage and KB generation for a fictional API"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["node_modules", "data", "evidence", "run", "logs"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+# B008: FastAPI's Depends()/Query() in argument defaults is the framework's documented idiom.
+ignore = ["B008"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["triage_lab", "conftest"]
+
+[tool.ruff.lint.per-file-ignores]
+# v1 modules kept as released (long report/markdown lines, dense one-line helpers);
+# all v2 code is held to the full rule set.
+"triage_lab/{athena,backlog,datagen,drill,feedback,help_center,loader,replica,report,repository,traffic,__main__}.py" = ["E501", "B905", "UP017", "UP031", "E741", "E731"]
+"tests/test_{traceability,ui_help_e2e,help_center,feedback,backlog,report,athena_style,sql_validation}.py" = ["E501", "B905", "UP031"]
+"scripts/build_postman.py" = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["triage_lab"]
+omit = ["triage_lab/__main__.py"]
+
+[tool.coverage.report]
+show_missing = false
+skip_covered = false

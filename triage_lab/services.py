@@ -7,7 +7,6 @@ import socket
 import subprocess
 import sys
 import time
-from pathlib import Path
 
 from . import config
 
@@ -123,6 +122,6 @@ def stop() -> dict:
             report[name] = f"stopped pid {pid}"
     report["postgres"] = replica.stop_server()
     _save_state(state)
-    report["ports_still_open"] = [p for p in (config.API_PORT, config.MOTO_PORT, config.SFTP_PORT, config.DRILL_API_PORT)
-                                  if port_open(p)]
+    ports = (config.API_PORT, config.MOTO_PORT, config.SFTP_PORT, config.DRILL_API_PORT)
+    report["ports_still_open"] = [p for p in ports if port_open(p)]
     return report

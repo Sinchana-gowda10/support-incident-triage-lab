@@ -1,0 +1,12 @@
+# Runtime dependencies of the container image (API, SFTP server, seed/ingest, monitoring CLI).
+# Emulators (moto), PostgreSQL and the analysis/test stack are not in the image.
+boto3==1.44.22
+botocore==1.44.22
+fastapi==0.166.0
+uvicorn==0.56.0
+pydantic==2.14.4
+requests==2.34.2
+paramiko==5.1.0
+sftpserver==0.3
+psycopg==3.3.10
+PyYAML==6.0.4

@@ -109,7 +109,7 @@ def _handle(conn: socket.socket, key: paramiko.RSAKey, handler) -> None:
         transport.close()
 
 
-def serve(host: str = config.SFTP_HOST, port: int = config.SFTP_PORT) -> None:
+def serve(host: str = config.SFTP_BIND, port: int = config.SFTP_PORT) -> None:
     root = config.SFTP_ROOT
     for sub in ("inbound", "processed", "rejected"):
         (root / sub).mkdir(parents=True, exist_ok=True)

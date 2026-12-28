@@ -12,11 +12,11 @@ import queue
 import socket
 import threading
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from . import aws, config
 
-_queue: "queue.Queue[dict]" = queue.Queue()
+_queue: queue.Queue[dict] = queue.Queue()
 _file_lock = threading.Lock()
 _shipper: threading.Thread | None = None
 _stop = threading.Event()
@@ -27,7 +27,7 @@ def instance_name() -> str:
 
 
 def stream_name() -> str:
-    day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    day = datetime.now(UTC).strftime("%Y-%m-%d")
     return f"{day}/{instance_name()}/{socket.gethostname()}-{os.getpid()}"
 
 
@@ -41,7 +41,7 @@ def cloudwatch_enabled() -> bool:
 
 
 def emit(record: dict) -> None:
-    record.setdefault("ts", datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"))
+    record.setdefault("ts", datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z"))
     record.setdefault("instance", instance_name())
     line = json.dumps(record, separators=(",", ":"), default=str)
     with _file_lock:
@@ -90,7 +90,7 @@ def _ship_loop() -> None:
             _send(_drain(), stream)
         except Exception as exc:  # never break the API because logging failed
             with _file_lock, open(config.LOG_DIR / "shipper_errors.log", "a", encoding="utf-8") as fh:
-                fh.write(f"{datetime.now(timezone.utc).isoformat()} {exc!r}\n")
+                fh.write(f"{datetime.now(UTC).isoformat()} {exc!r}\n")
 
 
 def flush() -> None:
