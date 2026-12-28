@@ -35,3 +35,24 @@ percentiles, duplicate files) rather than a single event. Related: RB-cloudwatch
 ## Presto -> DuckDB notes
 `approx_percentile` and `from_iso8601_timestamp` are mapped by small DuckDB macros in
 `triage_lab/athena.py`; the query text stays Athena-compatible.
+
+## Linux on-call toolkit (v2.0.0)
+
+Run from the repository root on the on-call host (Linux, or Git Bash on Windows). Exit codes are listed in each script's `--help`.
+
+```bash
+# Latency per route without SQL: p50 / p95 / max (nearest rank) from the raw request logs
+scripts/oncall/log_triage.sh -d logs --last 60 --route /employees
+
+# Is the p95 alert firing? (api-p95-latency-high: /employees p95 > 1500 ms over >= 20 requests in 5 min)
+python -m triage_lab alerts --logs logs
+python -m triage_lab slo-report --logs logs --json slo.json   # latency_p95 SLO: 95% of requests <= 1000 ms
+
+# Which DynamoDB operation served the slow requests? (Scan = INC-006 pattern, Query = expected)
+jq -r 'select(.route == "/employees/{employee_id}/travel") | [.ddb_op, .ddb_scanned, .latency_ms] | @tsv' \
+   logs/api_*.jsonl | sort | uniq -c | sort -rn | head
+
+# Host resources while it is slow (CPU / memory of uvicorn and moto, free disk)
+scripts/oncall/sysinfo.sh --ports api:8000,moto:5001
+```
+Use the SQL catalogue below for trends over days; use the toolkit for the current incident window.

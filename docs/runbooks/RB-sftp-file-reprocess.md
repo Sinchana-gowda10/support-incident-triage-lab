@@ -42,3 +42,24 @@ old rows must be removed and raise a CHG for any delete.
 3. Fix data via change CHG-003 using `sql/fixes/f01_inc003_remove_duplicate_travel.sql`
    (see RB-safe-sql-production-fix) and clean the DynamoDB source with the same keep-earliest rule.
 4. Validate: v00 `duplicate_rows = 0`, `false_flags_183 = 0`; re-delivery returns `SKIPPED_DUPLICATE`.
+
+## Linux on-call toolkit (v2.0.0)
+
+Run from the repository root on the on-call host (Linux, or Git Bash on Windows). Exit codes are listed in each script's `--help`.
+
+```bash
+# Is the SFTP server listening, and is there disk space for the batch?
+scripts/oncall/sysinfo.sh --ports sftp:3373 --disk-path data
+
+# What arrived, what was processed, what was rejected (newest first)
+ls -lt data/sftp_root/inbound data/sftp_root/processed data/sftp_root/rejected | head -30
+sha256sum data/sftp_root/processed/*.csv | sort | uniq -w64 -D      # same content delivered twice?
+
+# Data freshness SLO / stale-data alert (newest successful load from the file registry)
+python -m triage_lab slo-report --logs logs        # data_freshness: newest load <= 26 h old
+python -m triage_lab alerts --logs logs            # data-stale fires above 26 h or when nothing ever loaded
+
+# Containerised stack: SFTP and the loader share the labdata volume
+docker compose exec -T api ls -l /app/data/sftp_root/processed
+docker compose exec -T api python -m triage_lab ingest
+```

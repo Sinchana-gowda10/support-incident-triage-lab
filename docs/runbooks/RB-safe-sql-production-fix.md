@@ -33,3 +33,21 @@ In the lab: `replica.run_psql_script(Path("sql/fixes/f01_..."))` returns the exi
 * Run ad-hoc DELETE/UPDATE without a WHERE clause proven by a SELECT first.
 * Drop the backup table in the same change.
 * "Fix" data in the replica only while the upstream cause is still active.
+
+## Linux on-call toolkit (v2.0.0)
+
+Run from the repository root on the on-call host (Linux, or Git Bash on Windows). Exit codes are listed in each script's `--help`.
+
+```bash
+# Before the window: services up, disk not nearly full (the backup table needs space), replica reachable
+scripts/oncall/sysinfo.sh --ports api:8000,moto:5001,sftp:3373,postgres:5432 --disk-max-pct 80
+df -h data/pgdata 2>/dev/null || df -h .
+
+# During the window: watch for errors caused by the change (exit 1 = 5xx present)
+scripts/oncall/log_triage.sh -d logs --last 10
+
+# After the change: client-facing checks and SLOs back to normal
+scripts/oncall/probe.sh -u http://127.0.0.1:8000
+python -m triage_lab slo-report --logs logs
+```
+Attach the three outputs to the CHG record (pre-check, during, post-check) next to the SQL transcript.

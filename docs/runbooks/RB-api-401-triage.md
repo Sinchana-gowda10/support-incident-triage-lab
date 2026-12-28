@@ -42,3 +42,27 @@ Postman: folder **Auth** -> "Lowercase bearer scheme accepted (INC-001 regressio
 
 ## 6. Close
 Update the ticket with counts before/after, the CloudWatch query used, and link CHG-001.
+
+## Linux on-call toolkit (v2.0.0)
+
+Run from the repository root on the on-call host (Linux, or Git Bash on Windows). Exit codes are listed in each script's `--help`.
+
+```bash
+# 1. Is the API up, does a token work, does a read with the integration's lower-case `bearer` scheme work?
+scripts/oncall/probe.sh -u http://127.0.0.1:8000            # exit 1 + check=read_travel http=401 -> step 2
+scripts/oncall/probe.sh -u http://127.0.0.1:8000 --scheme Bearer   # passes with capital B -> scheme defect (INC-001)
+
+# 2. How many 401s, which error codes, which routes, which request ids (last 30 minutes)
+scripts/oncall/log_triage.sh -d logs --last 30
+scripts/oncall/log_triage.sh -d logs --last 30 --route /employees   # narrow to the integration's routes
+
+# 3. Does the alert rule agree? (api-401-spike: >= 20 x 401 in 5 min; also sets the CloudWatch alarm in moto)
+python -m triage_lab alerts --logs logs --cloudwatch
+python -m triage_lab slo-report --logs logs                          # auth_failure_rate SLO and burn rate
+
+# 4. Containerised stack: the same commands against the published port
+docker compose exec -T api python -m triage_lab alerts --logs logs
+```
+
+Read the `== top error codes` block first: `AUTH_INVALID_SCHEME` -> step 5 (scheme defect),
+`AUTH_EXPIRED` -> client token handling, `AUTH_INVALID_CLIENT` -> credentials (never ask for the secret).
