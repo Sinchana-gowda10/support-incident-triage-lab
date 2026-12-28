@@ -1,0 +1,15 @@
+.git
+.github
+.venv
+node_modules
+data
+logs
+run
+evidence
+tests
+postman
+sql
+scripts
+**/__pycache__
+*.md
+!docs/kb/*.md
