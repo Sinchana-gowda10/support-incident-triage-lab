@@ -1,0 +1,179 @@
+{
+  "drafts": 6,
+  "llm_ran": false,
+  "llm": [
+    {
+      "ran": false,
+      "accepted": false,
+      "reason": "LLM_API_KEY / LLM_API_URL not set; skipped"
+    }
+  ],
+  "mean_section_coverage": 1.0,
+  "comparisons": [
+    {
+      "incident": "INC-001",
+      "hand_written": "KB-001-integration-401-valid-token.md",
+      "sections_hand": 4,
+      "sections_covered": 4,
+      "section_coverage": 1.0,
+      "section_similarity": {
+        "symptom": 0.326,
+        "cause in plain language": 0.042,
+        "resolution": 0.883,
+        "tier 1: resolve or route at first contact": 0.496
+      },
+      "mean_similarity": 0.437,
+      "key_facts_hand": [
+        "401",
+        "AUTH_EXPIRED",
+        "AUTH_INVALID_CLIENT",
+        "AUTH_INVALID_SCHEME",
+        "CHG-001",
+        "INC-001",
+        "KB-001"
+      ],
+      "key_facts_in_draft": [
+        "401",
+        "AUTH_INVALID_SCHEME",
+        "CHG-001",
+        "INC-001",
+        "KB-001"
+      ],
+      "key_fact_coverage": 0.7143
+    },
+    {
+      "incident": "INC-002",
+      "hand_written": "KB-002-partner-dates-rejected-422.md",
+      "sections_hand": 4,
+      "sections_covered": 4,
+      "section_coverage": 1.0,
+      "section_similarity": {
+        "symptom": 0.272,
+        "cause in plain language": 0.16,
+        "resolution": 0.382,
+        "tier 1: resolve or route at first contact": 0.121
+      },
+      "mean_similarity": 0.234,
+      "key_facts_hand": [
+        "422",
+        "CHG-002",
+        "INC-002",
+        "KB-002",
+        "VALIDATION_DATE_FORMAT"
+      ],
+      "key_facts_in_draft": [
+        "422",
+        "CHG-002",
+        "INC-002",
+        "KB-002",
+        "VALIDATION_DATE_FORMAT"
+      ],
+      "key_fact_coverage": 1.0
+    },
+    {
+      "incident": "INC-003",
+      "hand_written": "KB-003-days-doubled-false-183-flag.md",
+      "sections_hand": 4,
+      "sections_covered": 4,
+      "section_coverage": 1.0,
+      "section_similarity": {
+        "symptom": 0.179,
+        "cause in plain language": 0.314,
+        "resolution": 0.121,
+        "tier 1: resolve or route at first contact": 0.121
+      },
+      "mean_similarity": 0.184,
+      "key_facts_hand": [
+        "183",
+        "CHG-003",
+        "INC-003",
+        "KB-003",
+        "PRB-001"
+      ],
+      "key_facts_in_draft": [
+        "183",
+        "CHG-003",
+        "INC-003",
+        "KB-003"
+      ],
+      "key_fact_coverage": 0.8
+    },
+    {
+      "incident": "INC-004",
+      "hand_written": "KB-004-submit-button-does-nothing.md",
+      "sections_hand": 4,
+      "sections_covered": 4,
+      "section_coverage": 1.0,
+      "section_similarity": {
+        "symptom": 0.188,
+        "cause in plain language": 0.238,
+        "resolution": 0.106,
+        "tier 1: resolve or route at first contact": 0.108
+      },
+      "mean_similarity": 0.16,
+      "key_facts_hand": [
+        "CHG-004",
+        "INC-004",
+        "KB-001",
+        "KB-002",
+        "KB-004"
+      ],
+      "key_facts_in_draft": [
+        "CHG-004",
+        "INC-004",
+        "KB-004"
+      ],
+      "key_fact_coverage": 0.6
+    },
+    {
+      "incident": "INC-005",
+      "hand_written": "KB-005-report-shows-other-firm.md",
+      "sections_hand": 4,
+      "sections_covered": 4,
+      "section_coverage": 1.0,
+      "section_similarity": {
+        "symptom": 0.179,
+        "cause in plain language": 0.173,
+        "resolution": 0.192,
+        "tier 1: resolve or route at first contact": 0.167
+      },
+      "mean_similarity": 0.178,
+      "key_facts_hand": [
+        "CHG-005",
+        "INC-005",
+        "KB-005"
+      ],
+      "key_facts_in_draft": [
+        "CHG-005",
+        "INC-005",
+        "KB-005"
+      ],
+      "key_fact_coverage": 1.0
+    },
+    {
+      "incident": "INC-006",
+      "hand_written": "KB-006-travel-history-slow.md",
+      "sections_hand": 4,
+      "sections_covered": 4,
+      "section_coverage": 1.0,
+      "section_similarity": {
+        "symptom": 0.228,
+        "cause in plain language": 0.166,
+        "resolution": 0.203,
+        "tier 1: resolve or route at first contact": 0.328
+      },
+      "mean_similarity": 0.231,
+      "key_facts_hand": [
+        "CHG-006",
+        "INC-006",
+        "KB-006"
+      ],
+      "key_facts_in_draft": [
+        "CHG-006",
+        "INC-006",
+        "KB-006"
+      ],
+      "key_fact_coverage": 1.0
+    }
+  ]
+}
