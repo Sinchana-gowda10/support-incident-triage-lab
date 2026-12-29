@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS tickets (
     category TEXT, product_area TEXT, priority TEXT, owner_team TEXT, incident TEXT, kb_id TEXT,
     kb_score REAL, triage_rule TEXT, ack_due TEXT, resolve_due TEXT, first_response TEXT,
     first_response_at TEXT, triaged_at TEXT, in_progress_at TEXT, resolved_at TEXT, escalated_at TEXT,
-    escalation_ref TEXT, resolution_note TEXT
+    escalation_ref TEXT, resolution_note TEXT, escalate INTEGER, triage_path TEXT
 );
 CREATE TABLE IF NOT EXISTS ticket_events (
     id INTEGER PRIMARY KEY AUTOINCREMENT, ticket_id TEXT NOT NULL REFERENCES tickets(id),
@@ -68,6 +68,10 @@ def connect(path: Path | None = None) -> sqlite3.Connection:
     conn = sqlite3.connect(p)
     conn.row_factory = sqlite3.Row
     conn.executescript(SCHEMA)
+    have = {r["name"] for r in conn.execute("PRAGMA table_info(tickets)")}
+    for col, kind in (("escalate", "INTEGER"), ("triage_path", "TEXT")):      # databases made by v2
+        if col not in have:
+            conn.execute(f"ALTER TABLE tickets ADD COLUMN {col} {kind}")
     return conn
 
 
@@ -113,7 +117,8 @@ def add(conn: sqlite3.Connection, text: str, *, firm: str = "", channel: str = "
     return get(conn, ticket_id)
 
 
-def auto_triage(conn: sqlite3.Connection, ticket_id: str, now: datetime | None = None) -> dict:
+def auto_triage(conn: sqlite3.Connection, ticket_id: str, now: datetime | None = None,
+                use_llm: bool = False) -> dict:
     """Classify, set priority / owner / SLA due times and draft the first response.
 
     KB-matched and how-to tickets get the drafted response sent at triage time (auto-acknowledged);
@@ -121,7 +126,7 @@ def auto_triage(conn: sqlite3.Connection, ticket_id: str, now: datetime | None =
     """
     t = get(conn, ticket_id)
     now = now or datetime.now(UTC)
-    r = triage.classify(t["text"])
+    r = triage.classify_llm(t["text"]) if use_llm else triage.classify(t["text"])
     created = parse(t["created_at"])
     ack_due, resolve_due = sla.due(r.priority, created)
     cadence = sla.POLICY[r.priority][3]
@@ -130,7 +135,8 @@ def auto_triage(conn: sqlite3.Connection, ticket_id: str, now: datetime | None =
     return transition(conn, ticket_id, "TRIAGED", now, note=r.rule,
                       category=r.category, product_area=r.product_area, priority=r.priority,
                       owner_team=r.owner_team, incident=r.incident, kb_id=r.kb_id, kb_score=r.kb_score,
-                      triage_rule=r.rule, ack_due=iso(ack_due), resolve_due=iso(resolve_due),
+                      triage_rule=r.rule, escalate=int(r.escalate), triage_path=r.path,
+                      ack_due=iso(ack_due), resolve_due=iso(resolve_due),
                       first_response=response, first_response_at=iso(now) if auto_ack else None)
 
 
@@ -151,7 +157,8 @@ def resolve(conn: sqlite3.Connection, ticket_id: str, note: str, now: datetime |
 # --------------------------------------------------------------------------
 # intake of the 150 feedback tickets
 # --------------------------------------------------------------------------
-def ingest_feedback(conn: sqlite3.Connection, csv_path: Path | None = None, now: datetime | None = None) -> dict:
+def ingest_feedback(conn: sqlite3.Connection, csv_path: Path | None = None, now: datetime | None = None,
+                    use_llm: bool = False) -> dict:
     """Load data/feedback/user_feedback.csv (regenerated if missing) and triage every new ticket.
 
     The tickets enter the queue now (created_at = intake time, a backlog import); the original
@@ -171,7 +178,7 @@ def ingest_feedback(conn: sqlite3.Connection, csv_path: Path | None = None, now:
                 continue
             add(conn, row["text"], firm=row["firm"], channel=row["channel"], customer_severity=row["severity"],
                 source="feedback-csv", ticket_id=row["ticket_id"], reported_on=row["date"], now=now)
-            auto_triage(conn, row["ticket_id"], now)
+            auto_triage(conn, row["ticket_id"], now, use_llm)
             added += 1
     return {"source": str(path), "added": added, "skipped_existing": skipped}
 

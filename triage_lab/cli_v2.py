@@ -1,4 +1,4 @@
-"""v2 commands: monitoring (slo-report, alerts, traffic, status-page), tickets and kb."""
+"""Operations commands: monitoring (slo-report, alerts, traffic, status-page), tickets, kb and eval."""
 from __future__ import annotations
 
 import json
@@ -107,12 +107,13 @@ def tickets(args) -> int:
     conn = store.connect()
     try:
         if args.tcmd == "ingest":
-            _print(store.ingest_feedback(conn, Path(args.csv) if args.csv else None))
+            _print(store.ingest_feedback(conn, Path(args.csv) if args.csv else None, use_llm=args.llm))
         elif args.tcmd == "new":
             t = store.add(conn, args.text, firm=args.firm, channel=args.channel, customer_severity=args.severity or "")
-            t = store.auto_triage(conn, t["id"])
+            t = store.auto_triage(conn, t["id"], use_llm=args.llm)
             print(f"{t['id']} {t['status']} {t['priority']} {t['category']} kb={t['kb_id'] or '-'} "
-                  f"owner={t['owner_team']}\nack due {t['ack_due']}, resolve due {t['resolve_due']}\n")
+                  f"owner={t['owner_team']} escalate={'yes' if t['escalate'] else 'no'} path={t['triage_path']}\n"
+                  f"rule: {t['triage_rule']}\nack due {t['ack_due']}, resolve due {t['resolve_due']}\n")
             print(t["first_response"])
         elif args.tcmd == "show":
             t = store.get(conn, args.id)
@@ -129,7 +130,7 @@ def tickets(args) -> int:
         elif args.tcmd == "resolve":
             print(_fmt_ticket_row(store.resolve(conn, args.id, args.note)))
         elif args.tcmd == "escalate":
-            _print(escalation.escalate(conn, args.id, args.reason))
+            _print(escalation.escalate(conn, args.id, args.reason, use_llm=args.llm))
         elif args.tcmd == "sla-report":
             rep = store.sla_report(conn)
             _write_json(args.json, rep)
@@ -168,6 +169,25 @@ def kb(args) -> int:
         print(f"  {c['incident']} vs {c['hand_written']}: sections {c['sections_covered']}/{c['sections_hand']}, "
               f"mean similarity {c['mean_similarity']}, key facts {len(c['key_facts_in_draft'])}/"
               f"{len(c['key_facts_hand'])}")
+    return 0
+
+
+# --------------------------------------------------------------------------
+# eval
+# --------------------------------------------------------------------------
+def eval_cmd(args) -> int:
+    from . import evaluate, llm_client
+    if args.ecmd in ("run", "kb") and args.mode == "llm" and not llm_client.enabled():
+        print("error: --mode llm needs LLM_BASE_URL (for Ollama: http://127.0.0.1:11434/v1)", file=sys.stderr)
+        return 2
+    if args.ecmd == "run":
+        print(_rel(evaluate.run_triage(args.set, args.mode, Path(args.out), args.shard, args.prompt, args.limit)))
+    elif args.ecmd == "kb":
+        print(_rel(evaluate.run_kb(args.mode, args.incidents.upper().split(","), Path(args.out), args.prompt)))
+    else:
+        summary = evaluate.summarise(Path(args.raw), args.set)
+        _write_json(args.json, summary)
+        print(evaluate.table(summary))
     return 0
 
 
@@ -219,11 +239,13 @@ def register(sub) -> None:
     tsub = p.add_subparsers(dest="tcmd", required=True)
     t = tsub.add_parser("ingest", help="load + triage the feedback tickets (data/feedback/user_feedback.csv)")
     t.add_argument("--csv", default=None)
+    t.add_argument("--llm", action="store_true", help="use the LLM at LLM_BASE_URL; falls back to the rules")
     t = tsub.add_parser("new", help="open and auto-triage a new ticket")
     t.add_argument("--text", required=True)
     t.add_argument("--firm", default="")
     t.add_argument("--channel", default="Support ticket")
     t.add_argument("--severity", default=None)
+    t.add_argument("--llm", action="store_true", help="use the LLM at LLM_BASE_URL; falls back to the rules")
     t = tsub.add_parser("show")
     t.add_argument("id")
     t = tsub.add_parser("queue", help="open tickets by priority and due time")
@@ -238,6 +260,7 @@ def register(sub) -> None:
     t = tsub.add_parser("escalate", help="-> ESCALATED and write an ADO-style escalation record")
     t.add_argument("id")
     t.add_argument("--reason", default="Confirm the defect, provide a fix or workaround within the SLA target.")
+    t.add_argument("--llm", action="store_true", help="use the LLM at LLM_BASE_URL; falls back to the template")
     t = tsub.add_parser("sla-report")
     t.add_argument("--json", default=None)
     t = tsub.add_parser("metrics", help="triage accuracy vs the generator's hidden labels")
@@ -255,3 +278,23 @@ def register(sub) -> None:
     k.add_argument("--no-llm", action="store_true")
     k.add_argument("--json", default=None)
     p.set_defaults(func=kb)
+
+    p = sub.add_parser("eval", help="evaluate the rules classifier and the LLM on labelled tickets")
+    esub = p.add_subparsers(dest="ecmd", required=True)
+    e = esub.add_parser("run", help="predict every ticket of a set; writes raw JSON lines, resumable")
+    e.add_argument("--set", choices=["dev", "test"], required=True)
+    e.add_argument("--mode", choices=["rules", "llm"], required=True)
+    e.add_argument("--shard", default="0/1", help="INDEX/TOTAL, to split a run over machines")
+    e.add_argument("--prompt", default=None, help="triage prompt version (default: prompts/active.json)")
+    e.add_argument("--limit", type=int, default=None)
+    e.add_argument("--out", default="eval/results/raw")
+    e = esub.add_parser("kb", help="draft KB articles and measure how many claims the records support")
+    e.add_argument("--mode", choices=["rules", "llm"], required=True)
+    e.add_argument("--incidents", required=True, help="comma-separated, e.g. INC-003,INC-004")
+    e.add_argument("--prompt", default=None)
+    e.add_argument("--out", default="eval/results/raw")
+    e = esub.add_parser("report", help="score the raw files and print the comparison table")
+    e.add_argument("--raw", default="eval/results/raw")
+    e.add_argument("--set", choices=["dev", "test"], required=True)
+    e.add_argument("--json", default=None)
+    p.set_defaults(func=eval_cmd)

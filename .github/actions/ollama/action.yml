@@ -1,0 +1,27 @@
+name: Start Ollama
+description: Install Ollama on the runner, start it and pull a model (cached between runs)
+inputs:
+  model:
+    description: Ollama model name
+    required: true
+runs:
+  using: composite
+  steps:
+    - id: key
+      shell: bash
+      run: echo "value=ollama-$(echo '${{ inputs.model }}' | tr -c 'a-zA-Z0-9.\n' '-')" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@v4
+      with:
+        path: ~/ollama-models
+        key: ${{ steps.key.outputs.value }}
+    - name: install, start and pull
+      shell: bash
+      run: |
+        curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=0.40.26 sh
+        sudo systemctl stop ollama 2>/dev/null || true
+        mkdir -p ~/ollama-models
+        OLLAMA_MODELS="$HOME/ollama-models" OLLAMA_CONTEXT_LENGTH=4096 OLLAMA_KEEP_ALIVE=60m \
+          nohup ollama serve > ollama.log 2>&1 &
+        for _ in $(seq 1 60); do curl -fsS http://127.0.0.1:11434/api/version && break; sleep 1; done
+        for n in 1 2 3; do ollama pull "${{ inputs.model }}" > /dev/null 2>&1 && break; sleep 10; done
+        ollama list

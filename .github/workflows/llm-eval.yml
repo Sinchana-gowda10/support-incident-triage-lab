@@ -1,0 +1,136 @@
+name: LLM evaluation
+
+# Manual only: CPU inference is slow. Installs Ollama on the runner, pulls an open-weight model and
+# evaluates it on the labelled tickets, split over parallel shards. No API key is needed.
+# "report" merges the shards, scores them next to the keyword rules and uploads the raw outputs.
+
+on:
+  workflow_dispatch:
+    inputs:
+      set:
+        description: "Ticket set (dev for tuning, test for the final comparison)"
+        type: choice
+        options: ["dev", "test"]
+        default: "dev"
+      models:
+        description: "JSON list of Ollama models"
+        default: '["granite4:3b"]'
+      prompts:
+        description: "JSON list of triage prompt versions"
+        default: '["v2"]'
+      shards:
+        description: "JSON list of shards (index/total)"
+        default: '["0/2","1/2"]'
+      kb_incidents:
+        description: "Incidents for the KB grounding check (empty = skip)"
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUTF8: "1"
+  LLM_BASE_URL: http://127.0.0.1:11434/v1
+  LLM_TIMEOUT: "600"
+  LLM_RETRIES: "2"
+
+jobs:
+  triage:
+    name: triage ${{ matrix.model }} ${{ matrix.prompt }} ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        model: ${{ fromJSON(inputs.models) }}
+        prompt: ${{ fromJSON(inputs.prompts) }}
+        shard: ${{ fromJSON(inputs.shards) }}
+    env:
+      LLM_MODEL: ${{ matrix.model }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: python -m pip install -q -r requirements.txt
+      - uses: ./.github/actions/ollama
+        with:
+          model: ${{ matrix.model }}
+      - name: evaluate
+        run: |
+          python -m triage_lab eval run --set "${{ inputs.set }}" --mode llm --prompt "${{ matrix.prompt }}" \
+            --shard "${{ matrix.shard }}" --out raw
+          wc -l raw/*
+      - name: artifact name
+        id: name
+        run: echo "value=raw-$(echo '${{ matrix.model }}-${{ matrix.prompt }}-${{ matrix.shard }}' | tr -c 'a-zA-Z0-9.\n' '-')" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ steps.name.outputs.value }}
+          path: raw/
+
+  kb:
+    name: KB grounding ${{ matrix.model }}
+    if: inputs.kb_incidents != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        model: ${{ fromJSON(inputs.models) }}
+    env:
+      LLM_MODEL: ${{ matrix.model }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: python -m pip install -q -r requirements.txt
+      - uses: ./.github/actions/ollama
+        with:
+          model: ${{ matrix.model }}
+      - run: python -m triage_lab eval kb --mode llm --incidents "${{ inputs.kb_incidents }}" --out raw
+      - name: artifact name
+        id: name
+        run: echo "value=raw-kb-$(echo '${{ matrix.model }}' | tr -c 'a-zA-Z0-9.\n' '-')" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ steps.name.outputs.value }}
+          path: raw/
+
+  report:
+    needs: [triage, kb]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: python -m pip install -q -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: raw-*
+          path: raw
+          merge-multiple: true
+      - name: score rules and LLM
+        run: |
+          python -m triage_lab eval run --set "${{ inputs.set }}" --mode rules --out raw
+          if [ -n "${{ inputs.kb_incidents }}" ]; then
+            python -m triage_lab eval kb --mode rules --incidents "${{ inputs.kb_incidents }}" --out raw
+          fi
+          python -m triage_lab eval report --set "${{ inputs.set }}" --raw raw --json raw/summary.json | tee raw/table.md
+          { echo "### LLM evaluation (${{ inputs.set }})"; cat raw/table.md; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-results
+          path: raw/

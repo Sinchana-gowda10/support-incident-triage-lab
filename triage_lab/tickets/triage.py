@@ -24,6 +24,7 @@ from .. import feedback, help_center
 # Single short tickets give sparser vectors than the theme centroids feedback.py links with 0.15,
 # so a ticket is matched to an incident at a lower floor (set on this dataset; see REPORT_v2.md).
 MATCH_THRESHOLD = 0.05
+ESCALATE = ("P1", "P2")     # docs/sla-policy.md: these need an engineer straight away
 
 # category -> (product area, priority, owner team, incident)
 CATEGORIES = {
@@ -59,6 +60,8 @@ class Triage:
     kb_id: str | None
     kb_score: float
     rule: str
+    escalate: bool = False
+    path: str = "rules"
 
 
 @lru_cache(maxsize=1)
@@ -101,7 +104,25 @@ def classify(text: str) -> Triage:
     area, prio, owner, cat_incident = CATEGORIES[cat]
     kb = kb_for_incident(cat_incident) if cat_incident else None
     return Triage(category=cat, product_area=area, priority=prio, owner_team=owner, incident=cat_incident,
-                  kb_id=kb["id"] if kb else None, kb_score=round(score, 4), rule=rule)
+                  kb_id=kb["id"] if kb else None, kb_score=round(score, 4), rule=rule,
+                  escalate=prio in ESCALATE)
+
+
+def classify_llm(text: str) -> Triage:
+    """LLM triage (rules on failure). Owner team, incident and KB article follow from the category."""
+    from .. import llm_tasks
+    r = llm_tasks.triage_ticket(text)
+    if r["path"] != "llm":
+        t = classify(text)
+        t.path, t.rule = "fallback", f"{t.rule} [LLM not used: {r['fallback_reason']}]"
+        return t
+    area, _, owner, incident = CATEGORIES[r["category"]]
+    kb = kb_for_incident(incident) if incident else None
+    flag = " [possible prompt injection, check by hand]" if r["injection_suspected"] else ""
+    return Triage(category=r["category"], product_area=area, priority=r["priority"], owner_team=owner,
+                  incident=incident, kb_id=kb["id"] if kb else None, kb_score=0.0,
+                  rule=f"{r['model']} prompt {r['prompt_version']}: {r['reason']}{flag}",
+                  escalate=r["escalate"], path="llm")
 
 
 def _plain(md: str) -> str:

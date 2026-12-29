@@ -246,12 +246,18 @@ def draft_review(src: dict) -> str:
 
 def generate(incident: str, out_dir: Path | None = None, review_dir: Path | None = None,
              use_llm: bool = True) -> dict:
-    from . import llm
+    from . import llm, llm_client, llm_tasks
     incident = incident.upper()
     src = sources(incident)
     kb = draft_kb(src)
     llm_result = {"ran": False, "reason": "disabled"}
-    if use_llm:
+    if use_llm and llm_client.enabled():          # Ollama or any OpenAI-compatible server (LLM_BASE_URL)
+        res = llm_tasks.draft_kb(src)
+        kb = res["text"]
+        llm_result = {"ran": True, "accepted": res["path"] == "llm",
+                      "reason": res.get("fallback_reason", "draft passed the guardrail"),
+                      **{k: res[k] for k in ("path", "model", "prompt_version", "tokens")}}
+    elif use_llm:
         llm_result = llm.rewrite_kb(kb, source_text=source_text(src))
         if llm_result.get("accepted"):
             kb = llm_result["text"]

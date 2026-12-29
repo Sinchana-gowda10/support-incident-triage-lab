@@ -24,7 +24,7 @@ def out_dir() -> Path:
     return Path(os.environ.get("ESCALATION_DIR", config.DATA_DIR / "escalations"))
 
 
-def render(t: dict, events: list[dict], reason: str, now: datetime) -> str:
+def render(t: dict, events: list[dict], reason: str, now: datetime, brief: dict | None = None) -> str:
     tag = "SEC" if t["category"] == "exposure" else t["category"].upper()
     linked = ", ".join(x for x in (t["id"], t["incident"], t["kb_id"]) if x)
     timeline = "\n".join(f"| {e['at']} | {e['from_status'] or '-'} | {e['to_status']} | {e['note'] or ''} |"
@@ -37,6 +37,11 @@ def render(t: dict, events: list[dict], reason: str, now: datetime) -> str:
                      "the client still reports the problem.")
     if runbook:
         tried.append(f"Runbook to follow before code changes: docs/runbooks/{runbook}.md.")
+    handover = ""
+    if brief:
+        source = f"{brief['model']}, prompt {brief['prompt_version']}" if brief["path"] == "llm" else "template"
+        handover = (f"## Summary for the on-call engineer\n{brief['summary']}\n\n* Impact: {brief['impact']}\n"
+                    f"* First check: {brief['first_check']}\n\n_Path: {brief['path']} ({source})._\n\n")
     return f"""# ADO-{t['id']} - Escalation of ticket {t['id']} ({t['priority']})
 
 | Field | Value |
@@ -52,7 +57,7 @@ def render(t: dict, events: list[dict], reason: str, now: datetime) -> str:
 | Assigned to | {t['owner_team']} |
 | Tags | escalation; {t['category']}; {t['product_area']} |
 
-## Symptom as reported
+{handover}## Symptom as reported
 > {t['text']}
 
 Reported by {t['firm'] or 'unknown firm'} via {t['channel'] or 'unknown channel'} on {t['reported_on']}
@@ -82,11 +87,11 @@ _Escalated {store.iso(now)} from the ticket queue (`python -m triage_lab tickets
 """
 
 
-def escalate(conn, ticket_id: str, reason: str, now: datetime | None = None) -> dict:
+def escalate(conn, ticket_id: str, reason: str, now: datetime | None = None, use_llm: bool = False) -> dict:
     now = now or datetime.now(UTC)
     t = store.get(conn, ticket_id)
     if t["status"] == "NEW":
-        t = store.auto_triage(conn, ticket_id, now)
+        t = store.auto_triage(conn, ticket_id, now, use_llm)
     ref = f"ADO-{ticket_id}"
     path = out_dir() / f"{ref}.md"
     store.transition(conn, ticket_id, "ESCALATED", now, note=reason, escalation_ref=ref)
@@ -94,5 +99,10 @@ def escalate(conn, ticket_id: str, reason: str, now: datetime | None = None) -> 
     events = [dict(e) for e in conn.execute("SELECT * FROM ticket_events WHERE ticket_id = ? ORDER BY id",
                                             (ticket_id,))]
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(render(t, events, reason, now), encoding="utf-8")
-    return {"ticket": ticket_id, "escalation_ref": ref, "path": str(path), "status": t["status"]}
+    brief = None
+    if use_llm:
+        from .. import llm_tasks
+        brief = llm_tasks.escalation_summary(t)
+    path.write_text(render(t, events, reason, now, brief), encoding="utf-8")
+    return {"ticket": ticket_id, "escalation_ref": ref, "path": str(path), "status": t["status"],
+            "summary_path": brief["path"] if brief else "not requested"}

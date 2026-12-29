@@ -1,0 +1,8 @@
+# gitleaks configuration: default rules plus one narrow allow-list entry.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Runbook file names (docs/runbooks/RB-*.md) next to the word Authentication / auth are not credentials"
+regexTarget = "secret"
+regexes = ['''^RB-[a-z0-9-]+$''']
