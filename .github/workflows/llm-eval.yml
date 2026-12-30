@@ -14,10 +14,10 @@ on:
         default: "dev"
       models:
         description: "JSON list of Ollama models"
-        default: '["granite4:3b"]'
+        default: '["phi4-mini"]'
       prompts:
         description: "JSON list of triage prompt versions"
-        default: '["v2"]'
+        default: '["v3"]'
       shards:
         description: "JSON list of shards (index/total)"
         default: '["0/2","1/2"]'
@@ -33,6 +33,10 @@ env:
   LLM_BASE_URL: http://127.0.0.1:11434/v1
   LLM_TIMEOUT: "600"
   LLM_RETRIES: "2"
+
+defaults:
+  run:
+    shell: bash
 
 jobs:
   triage:

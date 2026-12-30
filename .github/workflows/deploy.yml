@@ -1,0 +1,234 @@
+name: Deploy (staging, canary, production)
+
+# build -> staging checks + canary rollout + rollback drill -> manual approval -> production.
+# Staging and the canary are simulated with Docker Compose on the runner. Production means: the exact
+# image that passed is published to GHCR and the status page is updated.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to deploy, without the v (e.g. 3.0.0-rc.1)"
+        required: true
+      previous:
+        description: "Tag of the release that is live now (rollback target)"
+        default: "latest"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  REGISTRY_IMAGE: ghcr.io/sinchana-gowda10/support-incident-triage-lab
+  PAGES_URL: https://sinchana-gowda10.github.io/support-incident-triage-lab
+  VERSION: ${{ inputs.version || github.ref_name }}
+
+jobs:
+  build:
+    name: Build the release image
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      image: ${{ steps.v.outputs.image }}
+      previous: ${{ steps.v.outputs.previous }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          version="${VERSION#v}"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "bad version $version"; exit 1; }
+          # pin the rollback target to an exact version tag, not to the moving "latest"
+          previous="${{ inputs.previous || 'latest' }}"
+          if [ "$previous" = latest ]; then
+            docker pull -q "$REGISTRY_IMAGE:latest"
+            previous=$(docker image inspect "$REGISTRY_IMAGE:latest" --format '{{index .Config.Labels "org.opencontainers.image.version"}}')
+          fi
+          { echo "version=$version"; echo "image=triage-lab:$version"; echo "previous=$REGISTRY_IMAGE:$previous"; } | tee -a "$GITHUB_OUTPUT"
+      - name: build the release and the broken test release
+        run: |
+          docker build -t "triage-lab:$V" --label "org.opencontainers.image.version=$V" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" .
+          docker build -t "triage-lab:$V-broken" --build-arg BASE="triage-lab:$V" deploy/broken-release
+          docker save "triage-lab:$V" "triage-lab:$V-broken" | gzip > images.tar.gz
+          echo "image size: $(docker image inspect "triage-lab:$V" --format '{{.Size}}') bytes" | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          V: ${{ steps.v.outputs.version }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: images
+          path: images.tar.gz
+          retention-days: 3
+
+  staging:
+    name: Staging checks (smoke, network, newman)
+    needs: build
+    runs-on: ubuntu-latest
+    environment: staging
+    env:
+      IMAGE: ${{ needs.build.outputs.image }}
+      COMPOSE_FILE: docker-compose.yml:docker-compose.canary.yml
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/stack
+        with:
+          image: ${{ needs.build.outputs.image }}
+      - name: network check before any traffic (added after INC-007)
+        run: docker compose run --rm -T netcheck --stack --edge | tee netcheck.txt
+      - name: smoke test
+        run: bash scripts/oncall/probe.sh -u http://127.0.0.1:8080 | tee probe.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - name: newman (full collection)
+        run: |
+          npm ci --silent
+          npx newman run postman/MobilityTrack.postman_collection.json \
+            -e postman/MobilityTrack.local.postman_environment.json --env-var baseUrl=http://127.0.0.1:8080 \
+            -r cli,json --reporter-json-export newman.json --color off --disable-unicode | tee newman.txt
+      - if: failure()
+        run: docker compose logs --no-color | tail -150
+      - if: always()
+        run: docker compose --profile canary down -v
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: staging-checks
+          path: |
+            netcheck.txt
+            probe.txt
+            newman.*
+
+  canary:
+    name: Canary (${{ matrix.case }})
+    needs: build
+    runs-on: ubuntu-latest
+    environment: staging
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {case: release, suffix: "", expect: promoted}
+          - {case: rollback-drill, suffix: "-broken", expect: rolled_back}
+    env:
+      IMAGE: ${{ needs.build.outputs.previous }}
+      CANARY_IMAGE: ${{ needs.build.outputs.image }}${{ matrix.suffix }}
+      COMPOSE_FILE: docker-compose.yml:docker-compose.canary.yml
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/stack
+        with:
+          image: ${{ needs.build.outputs.previous }}
+      - name: roll out next to the live release, expect ${{ matrix.expect }}
+        run: |
+          python -m triage_lab canary --stable "$IMAGE" --candidate "$CANARY_IMAGE" \
+            --expect "${{ matrix.expect }}" --json canary.json | tee canary.txt
+          docker compose logs --no-color --no-log-prefix edge | grep -oE 'release=[a-z-]+ status=[0-9]+' | sort | uniq -c | tee edge-requests.txt
+      - if: always()
+        run: |
+          { echo "### Canary: ${{ matrix.case }}"; echo '```'; cat canary.txt edge-requests.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - if: failure()
+        run: docker compose --profile canary logs --no-color | tail -150
+      - if: always()
+        run: docker compose --profile canary down -v
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: canary-${{ matrix.case }}
+          path: |
+            canary.json
+            canary.txt
+            edge-requests.txt
+
+  production:
+    name: Production (publish the image)
+    needs: [build, staging, canary]
+    runs-on: ubuntu-latest
+    environment:
+      name: production          # required reviewer: the job waits here for a manual approval
+      url: https://github.com/Sinchana-gowda10/support-incident-triage-lab/pkgs/container/support-incident-triage-lab
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: images
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: publish the tested image and verify it
+        env:
+          V: ${{ needs.build.outputs.version }}
+        run: |
+          gunzip -c images.tar.gz | docker load
+          tags=("$V" "sha-${GITHUB_SHA::7}")
+          [[ "$V" == *-* ]] || tags+=("${V%.*}" latest)      # pre-releases never move "latest"
+          for t in "${tags[@]}"; do
+            docker tag "triage-lab:$V" "$REGISTRY_IMAGE:$t"
+            docker push -q "$REGISTRY_IMAGE:$t"
+          done
+          digest=$(docker image inspect "$REGISTRY_IMAGE:$V" --format '{{index .RepoDigests 0}}')
+          docker run -d --name smoke -p 8000:8000 "$REGISTRY_IMAGE:$V"
+          state=starting
+          for _ in $(seq 1 30); do
+            state=$(docker inspect smoke --format '{{.State.Health.Status}}')
+            [ "$state" = healthy ] && break
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8000/health
+          { echo "### Published"; echo "- tags: ${tags[*]}"; echo "- digest: $digest"
+            echo "- size: $(docker image inspect "$REGISTRY_IMAGE:$V" --format '{{.Size}}') bytes"
+            echo "- health: $state"; } | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$state" = healthy
+
+  status-page:
+    name: Update the status page
+    needs: [build, production]
+    runs-on: ubuntu-latest
+    concurrency:
+      group: status-page
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: python -m pip install -q -r requirements-runtime.txt
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: canary-*
+          path: canary
+      - run: |
+          curl -fsSL "$PAGES_URL/history.json" -o history-in.json || echo "[]" > history-in.json
+          curl -fsSL "$PAGES_URL/events.json" -o events-in.json || echo "[]" > events-in.json
+          python -m triage_lab deploy-event --version "${{ needs.build.outputs.version }}" \
+            --canary canary/canary-release/canary.json --drill canary/canary-rollback-drill/canary.json \
+            --history-in history-in.json --events-in events-in.json --out site \
+            --url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --repo-url "${{ github.server_url }}/${{ github.repository }}"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: pages
+        uses: actions/deploy-pages@v4

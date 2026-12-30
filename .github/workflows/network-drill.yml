@@ -1,0 +1,74 @@
+name: Network drill (INC-007)
+
+# Manual game day: deploy the API with a wrong service hostname, diagnose it with netcheck, fix, validate.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  drill:
+    runs-on: ubuntu-latest
+    env:
+      COMPOSE_FILE: docker-compose.yml:docker-compose.canary.yml
+    steps:
+      - uses: actions/checkout@v4
+      - name: healthy baseline
+        run: |
+          mkdir -p out; echo "| Step | Time (UTC) | Note |" > out/timeline.md; echo "|---|---|---|" >> out/timeline.md
+          bash scripts/dev_cert.sh
+          docker compose build -q
+          docker compose up -d --wait --no-build
+          docker compose exec -T api python -m triage_lab seed > /dev/null
+          docker compose exec -T api python -m triage_lab ingest > /dev/null
+          bash scripts/oncall/probe.sh | tee out/probe_before.txt
+      - name: deploy the faulty configuration
+        run: |
+          echo "| fault_enabled | $(date -u +%FT%TZ) | API redeployed with AWS_ENDPOINT_URL=http://moto-aws:5001 |" >> out/timeline.md
+          API_INSTANCE=faulted docker compose -f docker-compose.yml -f docker-compose.canary.yml -f deploy/incidents/INC-007.yml \
+            up -d --wait --no-build api
+          docker compose ps --format '{{.Service}} {{.State}} {{.Health}}' | tee out/compose_ps_faulted.txt
+      - name: detect
+        run: |
+          rc=0; bash scripts/oncall/probe.sh -t 30 --max-latency-ms 30000 | tee out/probe_faulted.txt || rc=$?
+          test "$rc" -eq 1
+          echo "| detected | $(date -u +%FT%TZ) | probe.sh: $(grep read_travel out/probe_faulted.txt) |" >> out/timeline.md
+      - name: diagnose
+        run: |
+          docker compose cp api:/app/logs/. run-logs
+          bash scripts/oncall/log_triage.sh run-logs/api_faulted.jsonl | tee out/log_triage_faulted.txt || true
+          { docker compose logs --no-color --no-log-prefix api | grep -oE 'Could not connect to the endpoint URL: .*|EndpointConnectionError.*' | sort | uniq -c | head -5; } | tee out/api_errors.txt || true
+          echo '$ netcheck.sh --stack' > out/netcheck_faulted.txt
+          docker compose run --rm -T netcheck --stack | tee -a out/netcheck_faulted.txt
+          url=$(docker compose exec -T api printenv AWS_ENDPOINT_URL | tr -d '\r')
+          echo "\$ netcheck.sh api-uses-aws=$url/moto-api/     # the address the API is configured with" >> out/netcheck_faulted.txt
+          rc=0; docker compose run --rm -T netcheck "api-uses-aws=$url/moto-api/" | tee -a out/netcheck_faulted.txt || rc=$?
+          test "$rc" -eq 1
+          echo "| diagnosed | $(date -u +%FT%TZ) | netcheck.sh: all services pass by name, the configured name moto-aws does not resolve |" >> out/timeline.md
+      - name: fix
+        run: |
+          echo "| fix_started | $(date -u +%FT%TZ) | redeploy with AWS_ENDPOINT_URL=http://moto:5001 |" >> out/timeline.md
+          API_INSTANCE=fixed docker compose up -d --wait --no-build api
+      - name: validate
+        run: |
+          bash scripts/oncall/probe.sh | tee out/probe_fixed.txt
+          url=$(docker compose exec -T api printenv AWS_ENDPOINT_URL | tr -d '\r')
+          docker compose run --rm -T netcheck --stack | tee out/netcheck_fixed.txt
+          docker compose run --rm -T netcheck "api-uses-aws=$url/moto-api/" | tee -a out/netcheck_fixed.txt
+          echo "| validated | $(date -u +%FT%TZ) | $(tail -1 out/probe_fixed.txt) |" >> out/timeline.md
+      - if: always()
+        run: |
+          { echo "### INC-007 drill"; cat out/timeline.md; echo '```'; cat out/netcheck_faulted.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          docker compose logs --no-color api | tail -60
+          docker compose down -v
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: inc-007
+          path: out/

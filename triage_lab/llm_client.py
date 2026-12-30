@@ -21,7 +21,7 @@ import requests
 
 from . import config
 
-DEFAULT_MODEL = "granite4:3b"
+DEFAULT_MODEL = "phi4-mini"
 CHARS_PER_TOKEN = 3.6       # estimate used before sending; the server's own count is logged afterwards
 
 

@@ -1,0 +1,6 @@
+# INC-007 drill: the API is configured with the old hostname of the AWS emulator service.
+#   docker compose -f docker-compose.yml -f deploy/incidents/INC-007.yml up -d --wait
+services:
+  api:
+    environment:
+      AWS_ENDPOINT_URL: http://moto-aws:5001     # the service is called "moto"

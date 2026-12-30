@@ -34,6 +34,13 @@ ESCALATION_SCHEMA = {
     "properties": {"summary": _LINE, "impact": _LINE, "first_check": _LINE}}
 
 
+# Which priorities each category may have (docs/sla-policy.md). Business rules live in code: the model
+# judges what the ticket is about, it does not get to overrule the policy, and neither does the ticket.
+POLICY = {"auth": ("P2", "P3"), "dates": ("P2", "P3"), "dupes": ("P1",), "submit": ("P3",), "exposure": ("P1",),
+          "slow": ("P3",), "howto": ("P4",), "feature": ("P4",), "other": ("P1", "P2", "P3", "P4")}
+AFTER_TICKET = "---after-ticket---"
+
+
 def token_budget() -> int:
     return int(os.environ.get("LLM_TOKEN_BUDGET", "2600"))
 
@@ -89,6 +96,7 @@ def _wrap_ticket(text: str) -> str:
 def triage_messages(safe_text: str, version: str | None = None) -> tuple[list[dict], dict]:
     """System prompt, few-shot turns, then retrieved context + ticket, inside the token budget."""
     ver, system = prompt("triage", version)
+    system, _, reminder = (x.strip() for x in system.partition(AFTER_TICKET))
     messages = [{"role": "system", "content": system}]
     if ver != "v1":     # v1 is the zero-shot prompt without context, kept for comparison
         for ex in fewshot():
@@ -96,7 +104,8 @@ def triage_messages(safe_text: str, version: str | None = None) -> tuple[list[di
                          {"role": "assistant", "content": json.dumps(ex["answer"])}]
     text = guardrails.neutralise(safe_text)[:MAX_TICKET_CHARS]
     hits = [] if ver == "v1" else retrieval.top_k(text)
-    used = _used(messages) + llm_client.estimate_tokens(_wrap_ticket(text))
+    ending = _wrap_ticket(text) + (f"\n\n{reminder}" if reminder else "")
+    used = _used(messages) + llm_client.estimate_tokens(ending)
     lines, refs, dropped = [], [], 0
     for h in hits:                       # best match first, so the weakest context is what gets dropped
         line = (f"- past ticket, category {h.label}: {h.text}" if h.kind == "ticket"
@@ -109,7 +118,7 @@ def triage_messages(safe_text: str, version: str | None = None) -> tuple[list[di
         lines.append(line)
         refs.append({"ref": h.ref, "score": h.score})
     context = "Similar items from our history (may be unrelated):\n" + "\n".join(lines) + "\n\n" if lines else ""
-    messages.append({"role": "user", "content": context + _wrap_ticket(text)})
+    messages.append({"role": "user", "content": context + ending})
     return messages, {"context": refs, "context_dropped": dropped, "estimated_prompt_tokens": used}
 
 
@@ -118,6 +127,18 @@ def rules_triage(text: str) -> dict:
     from .tickets import triage
     t = triage.classify(text)
     return {"category": t.category, "priority": t.priority, "escalate": t.priority in ("P1", "P2"), "reason": t.rule}
+
+
+def apply_policy(out: dict) -> tuple[dict, list[str]]:
+    """Force the priority into the range of its category and escalate P1 / P2. Lists what was changed."""
+    allowed, fixed, notes = POLICY[out["category"]], dict(out), []
+    if out["priority"] not in allowed:
+        fixed["priority"] = allowed[0] if out["priority"] < allowed[0] else allowed[-1]
+        notes.append(f"priority {out['priority']} -> {fixed['priority']}")
+    if out["escalate"] != (fixed["priority"] in ("P1", "P2")):
+        fixed["escalate"] = not out["escalate"]
+        notes.append(f"escalate {out['escalate']} -> {fixed['escalate']}")
+    return fixed, notes
 
 
 def triage_ticket(text: str, version: str | None = None) -> dict:
@@ -129,8 +150,12 @@ def triage_ticket(text: str, version: str | None = None) -> dict:
         out, reply = _call(messages, TRIAGE_SCHEMA, "triage", 160)
         if guardrails.repeats_prompt(out["reason"], messages[0]["content"]):
             raise ValueError("reason repeats the system prompt")
+        if len(out["reason"].split()) < 3:
+            raise ValueError("reason is not a sentence")
+        model_output, (out, corrections) = dict(out), apply_policy(out)
         out["reason"] = " ".join(guardrails.redact(out["reason"])[0].split())
-        return {**out, "path": "llm", **base, **ctx, **_meta(reply, ver)}
+        return {**out, "path": "llm", "model_output": model_output, "policy_corrections": corrections,
+                **base, **ctx, **_meta(reply, ver)}
     except (llm_client.LLMError, ValueError) as exc:
         return {**rules_triage(text), "path": "fallback", "fallback_reason": str(exc)[:200], **base, **_meta(None, ver)}
 

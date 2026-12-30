@@ -181,6 +181,9 @@ def summarise(raw: Path, set_name: str) -> dict:
     for f in sorted(raw.glob(f"triage-{set_name}-*.jsonl")):
         name = re.sub(rf"^triage-{set_name}-|-\d+of\d+$", "", f.stem)
         groups.setdefault(name, []).extend(read_raw(f))
+    for name in [n for n in groups if n != "rules"]:      # the same answers before the policy step
+        groups[f"{name} (model only)"] = [
+            {**r, "prediction": {**r["prediction"], **r["prediction"].get("model_output", {})}} for r in groups[name]]
     rows = dataset(set_name)
     kb = {f.stem.removeprefix("kb-"): score_kb(read_raw(f)) for f in sorted(raw.glob("kb-*.jsonl"))}
     return {"set": set_name, "tickets": len(rows), "injection_tickets": sum(r["injection"] for r in rows),

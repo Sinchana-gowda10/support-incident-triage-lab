@@ -24,7 +24,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: synthetic-monitoring
+  group: status-page          # shared with deploy.yml: both read and republish the Pages site
   cancel-in-progress: false
 
 env:
@@ -88,11 +88,12 @@ jobs:
       - name: status page
         run: |
           curl -fsSL "$PAGES_URL/history.json" -o history-in.json || echo "[]" > history-in.json
+          curl -fsSL "$PAGES_URL/events.json" -o events-in.json || echo "[]" > events-in.json
           mode="${{ github.event_name }}"
           python -m triage_lab status-page --run-id "${{ github.run_id }}" \
             --url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
             --mode "$mode" --faults "$FAULTS" --probe probe.txt --slo slo.json --alerts alerts.json \
-            --history-in history-in.json --repo-url "${{ github.server_url }}/${{ github.repository }}" --out site
+            --history-in history-in.json --events-in events-in.json --repo-url "${{ github.server_url }}/${{ github.repository }}" --out site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

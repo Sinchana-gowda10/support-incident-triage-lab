@@ -1,0 +1,96 @@
+name: Infrastructure (Terraform on LocalStack)
+
+# Terraform defines the emulated AWS resources. Everything runs against a LocalStack container in the
+# runner: fmt, validate, plan, apply, smoke tests, destroy. No real AWS account is involved.
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: infra-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  terraform:
+    name: fmt, validate, plan, apply, smoke, destroy
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      localstack:
+        image: localstack/localstack:4.14.0
+        ports: ["4566:4566"]
+        env:
+          SERVICES: s3,dynamodb,cloudwatch,logs,sts
+    env:
+      AWS_ENDPOINT_URL: http://127.0.0.1:4566
+      AWS_DEFAULT_REGION: ap-south-1
+      AWS_REGION: ap-south-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      TF_IN_AUTOMATION: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: python -m pip install -q -r requirements-runtime.txt
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - name: terraform fmt -check
+        run: terraform -chdir=infra fmt -check -diff -recursive
+      - name: terraform init
+        run: terraform -chdir=infra init -input=false
+      - name: terraform validate
+        run: terraform -chdir=infra validate
+      - name: wait for LocalStack
+        run: |
+          for _ in $(seq 1 60); do curl -fsS http://127.0.0.1:4566/_localstack/health && break; sleep 2; done
+      - name: terraform plan
+        run: terraform -chdir=infra plan -input=false -no-color -out=tfplan | tee plan.txt
+      - name: terraform apply (LocalStack)
+        run: terraform -chdir=infra apply -input=false -no-color tfplan | tee apply.txt
+      - name: second plan shows no drift
+        run: terraform -chdir=infra plan -input=false -no-color -detailed-exitcode > plan-after.txt || { cat plan-after.txt; exit 1; }
+      - name: smoke test the resources
+        run: python scripts/infra_smoke.py check | tee smoke.txt
+      - name: smoke test the API on top of them
+        run: |
+          python -m triage_lab serve > api.log 2>&1 &
+          for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:8000/health && break; sleep 1; done
+          bash scripts/oncall/probe.sh -u http://127.0.0.1:8000 | tee probe.txt
+      - name: terraform destroy
+        if: always()
+        run: |
+          terraform -chdir=infra destroy -input=false -no-color -auto-approve | tee destroy.txt
+          python scripts/infra_smoke.py gone | tee -a smoke.txt
+      - name: summary
+        if: always()
+        run: |
+          { echo "### Terraform on LocalStack"; echo '```'
+            grep -hE '^(Plan:|Apply complete|Destroy complete|check=|probe:)' plan.txt apply.txt smoke.txt probe.txt destroy.txt
+            echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: terraform-results
+          path: |
+            plan.txt
+            apply.txt
+            destroy.txt
+            smoke.txt
+            probe.txt
+            infra/.terraform.lock.hcl

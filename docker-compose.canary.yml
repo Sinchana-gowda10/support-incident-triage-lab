@@ -1,0 +1,41 @@
+# Overlay for staging deploys: an edge proxy (http 8080, https 8443) in front of the running release
+# and, under the "canary" profile, the candidate release next to it.
+#   bash scripts/dev_cert.sh
+#   IMAGE=<current> CANARY_IMAGE=<new> docker compose -f docker-compose.yml -f docker-compose.canary.yml up -d --wait
+#   python -m triage_lab canary --stable <current> --candidate <new>
+services:
+  edge:
+    image: nginx:1.29-alpine
+    volumes:
+      - ./deploy/edge/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./deploy/edge/release:/etc/nginx/release:ro
+      - ./run/tls:/etc/nginx/tls:ro
+    ports: ["8080:8080", "8443:8443"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/edge-health"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    depends_on:
+      api: {condition: service_healthy}
+
+  api-canary:
+    profiles: ["canary"]
+    image: ${CANARY_IMAGE:-triage-lab:local}
+    environment:
+      AWS_ENDPOINT_URL: http://moto:5001
+      AWS_DEFAULT_REGION: ap-south-1
+      AWS_ACCESS_KEY_ID: testing
+      AWS_SECRET_ACCESS_KEY: testing
+      LOG_TO_CLOUDWATCH: "1"
+      API_INSTANCE: canary
+    volumes: ["labdata:/app/data"]
+    depends_on:
+      moto: {condition: service_healthy}
+
+  # On-call shell inside the compose network: docker compose ... run --rm netcheck --stack --edge
+  netcheck:
+    profiles: ["diag"]
+    image: nicolaka/netshoot:v0.17
+    entrypoint: ["bash", "/scripts/netcheck.sh"]
+    volumes: ["./scripts/oncall:/scripts:ro"]

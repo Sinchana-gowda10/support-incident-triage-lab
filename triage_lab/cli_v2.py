@@ -82,6 +82,21 @@ def traffic_mix(args) -> int:
     return 0
 
 
+def _evaluation() -> dict | None:
+    path = config.ROOT / "eval" / "results" / "headline.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+
+def deploy_event(args) -> int:
+    from . import status_page as sp
+    canary, drill = (json.loads(Path(p).read_text(encoding="utf-8")) for p in (args.canary, args.drill))
+    at = args.at or datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
+    sp.build(Path(args.history_in), None, Path(args.out), args.repo_url, Path(args.events_in),
+             sp.deploy_events(args.version, at, args.url, canary, drill), _evaluation())
+    print(f"status page: deploy of {args.version} recorded -> {Path(args.out) / 'index.html'}")
+    return 0
+
+
 def status_page(args) -> int:
     from . import status_page as sp
     checks = sp.parse_probe_lines(Path(args.probe).read_text(encoding="utf-8")) if args.probe else []
@@ -89,7 +104,8 @@ def status_page(args) -> int:
     al = json.loads(Path(args.alerts).read_text(encoding="utf-8"))
     run = sp.make_run(args.run_id, args.at or datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z"),
                       checks, slo, al, url=args.url or "", faults=args.faults or "", mode=args.mode)
-    history = sp.build(Path(args.history_in) if args.history_in else None, run, Path(args.out), args.repo_url or "")
+    history = sp.build(Path(args.history_in) if args.history_in else None, run, Path(args.out), args.repo_url or "",
+                       Path(args.events_in) if args.events_in else None, None, _evaluation())
     print(f"status page: {len(history)} run(s) -> {Path(args.out) / 'index.html'}")
     return 0
 
@@ -192,6 +208,19 @@ def eval_cmd(args) -> int:
 
 
 # --------------------------------------------------------------------------
+# canary
+# --------------------------------------------------------------------------
+def canary_cmd(args) -> int:
+    from . import canary
+    rollout = canary.Rollout(canary.Compose(args.stable, args.candidate), canary.Traffic(args.base),
+                             requests_per_step=args.requests)
+    result = rollout.run()
+    _write_json(args.json, result)
+    _print({k: result.get(k) for k in ("outcome", "reason", "serving_image", "seconds")})
+    return 0 if result["outcome"] == args.expect else 1
+
+
+# --------------------------------------------------------------------------
 # argparse
 # --------------------------------------------------------------------------
 def _log_args(p) -> None:
@@ -231,9 +260,22 @@ def register(sub) -> None:
     p.add_argument("--slo", required=True, help="slo-report --json output")
     p.add_argument("--alerts", required=True, help="alerts --json output")
     p.add_argument("--history-in", default=None)
+    p.add_argument("--events-in", default=None, help="events.json of the live page (deploys and rollbacks)")
     p.add_argument("--repo-url", default="")
     p.add_argument("--out", required=True)
     p.set_defaults(func=status_page)
+
+    p = sub.add_parser("deploy-event", help="add a deploy and its rollback drill to the status page")
+    p.add_argument("--version", required=True)
+    p.add_argument("--canary", required=True, help="canary --json output of the release")
+    p.add_argument("--drill", required=True, help="canary --json output of the rollback drill")
+    p.add_argument("--history-in", required=True)
+    p.add_argument("--events-in", required=True)
+    p.add_argument("--at", default=None)
+    p.add_argument("--url", default="")
+    p.add_argument("--repo-url", default="")
+    p.add_argument("--out", required=True)
+    p.set_defaults(func=deploy_event)
 
     p = sub.add_parser("tickets", help="ticket intake, auto-triage, lifecycle and SLA")
     tsub = p.add_subparsers(dest="tcmd", required=True)
@@ -298,3 +340,13 @@ def register(sub) -> None:
     e.add_argument("--set", choices=["dev", "test"], required=True)
     e.add_argument("--json", default=None)
     p.set_defaults(func=eval_cmd)
+
+    p = sub.add_parser("canary", help="canary release with SLO check and automatic rollback (compose stack)")
+    p.add_argument("--stable", required=True, help="image of the running release")
+    p.add_argument("--candidate", required=True, help="image of the new release")
+    p.add_argument("--base", default="http://127.0.0.1:8080", help="edge proxy URL")
+    p.add_argument("--requests", type=int, default=60, help="requests per traffic step")
+    p.add_argument("--expect", choices=["promoted", "rolled_back"], default="promoted",
+                   help="exit 0 only for this outcome (rolled_back for the drill)")
+    p.add_argument("--json", default=None)
+    p.set_defaults(func=canary_cmd)

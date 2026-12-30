@@ -1,0 +1,30 @@
+name: Staging stack
+description: Load the built images, start the compose stack with the edge proxy and load the lab data
+inputs:
+  image:
+    description: Image that serves traffic
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+        cache: pip
+        cache-dependency-path: requirements*.txt
+    - uses: actions/download-artifact@v4
+      with:
+        name: images
+        path: images
+    - shell: bash
+      env:
+        IMAGE: ${{ inputs.image }}
+      run: |
+        python -m pip install -q -r requirements-runtime.txt
+        gunzip -c images/images.tar.gz | docker load
+        docker image inspect "$IMAGE" > /dev/null 2>&1 || docker pull -q "$IMAGE"
+        bash scripts/dev_cert.sh
+        docker compose -f docker-compose.yml -f docker-compose.canary.yml up -d --wait --wait-timeout 180 --no-build
+        docker compose exec -T api python -m triage_lab seed > /dev/null
+        docker compose exec -T api python -m triage_lab ingest > /dev/null
+        docker compose ps --format '{{.Service}} {{.Image}} {{.State}} {{.Health}}'

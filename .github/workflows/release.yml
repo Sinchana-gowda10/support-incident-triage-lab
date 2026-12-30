@@ -1,8 +1,9 @@
 name: Release image
 
+# Manual rebuild of a published tag. Normal releases go through deploy.yml (staging, canary, approval),
+# which is what a version tag triggers since v3.0.0. The same approval gate applies here.
+
 on:
-  push:
-    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
@@ -15,6 +16,7 @@ env:
 jobs:
   image:
     name: Build and publish to GHCR
+    environment: production
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

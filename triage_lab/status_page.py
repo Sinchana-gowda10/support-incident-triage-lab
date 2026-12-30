@@ -11,6 +11,7 @@ import json
 from pathlib import Path
 
 MAX_RUNS = 200
+MAX_EVENTS = 50
 
 
 def parse_probe_lines(text: str) -> list[dict]:
@@ -59,6 +60,25 @@ def uptime(history: list[dict]) -> list[dict]:
     return out
 
 
+def deploy_events(version: str, at: str, url: str, canary: dict, drill: dict) -> list[dict]:
+    """The two events of one deploy run: the release itself and the rollback drill before it."""
+    checks = canary["steps"][-1]["candidate"] if canary.get("steps") else {}
+    return [{"at": at, "kind": "rollback drill", "version": version, "outcome": drill["outcome"], "url": url,
+             "detail": f"broken test release stopped: {drill.get('reason')}",
+             "seconds": (drill.get("seconds") or {}).get("time_to_rollback")},
+            {"at": at, "kind": "deploy", "version": version, "outcome": canary["outcome"], "url": url,
+             "detail": f"canary passed with p95 {checks.get('p95_ms')} ms and {checks.get('errors')} errors"
+                       if canary["outcome"] == "promoted" else str(canary.get("reason")), "seconds": None}]
+
+
+def _load_list(path: Path | None) -> list[dict]:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8")) if path and path.exists() else []
+    except ValueError:
+        return []
+    return data if isinstance(data, list) else []
+
+
 def _badge(ok: bool | None, yes: str = "UP", no: str = "DOWN") -> str:
     if ok is None:
         return '<span class="b na">n/a</span>'
@@ -81,7 +101,46 @@ small,.muted{color:#5a6472}a{color:#1f5fbf}
 """
 
 
-def render(history: list[dict], repo_url: str = "") -> str:
+def _deploy_section(events: list[dict]) -> str:
+    esc = html.escape
+    rows = "".join(
+        f"<tr><td>{esc(e['at'])}</td><td>{esc(e['kind'])}</td><td>{esc(e['version'])}</td>"
+        f"<td>{_badge(e['outcome'] in ('promoted', 'rolled_back'), e['outcome'], e['outcome'])}</td>"
+        f"<td>{esc(e.get('detail') or '')}</td>"
+        f"<td class='n'>{'-' if e.get('seconds') is None else str(e['seconds']) + ' s'}</td>"
+        f"<td><a href='{esc(e.get('url') or '')}'>run</a></td></tr>" for e in reversed(events[-10:]))
+    rows = rows or "<tr><td colspan='7' class='muted'>No deploy recorded yet.</td></tr>"
+    return ("<section id='deploys'><h2>Deploys and rollbacks (latest first)</h2><table><thead><tr><th>Time (UTC)</th>"
+            "<th>Event</th><th>Version</th><th>Outcome</th><th>Detail</th><th>Time to rollback</th><th>Run</th></tr>"
+            f"</thead><tbody>{rows}</tbody></table><small>The rollback drill releases a deliberately broken build "
+            "to the staging simulation before every production deploy.</small></section>")
+
+
+def _eval_section(summary: dict | None) -> str:
+    if not summary:
+        return ""
+    esc = html.escape
+    rules, llm = summary["rules"], summary["llm"]
+
+    def pct(v: float | None) -> str:
+        return "n/a" if v is None else f"{v:.1%}"
+
+    spec = [("Category accuracy", "category_accuracy", pct), ("Category macro-F1", "macro_f1", lambda v: f"{v:.3f}"),
+            ("Escalation precision", "escalation_precision", pct), ("Escalation recall", "escalation_recall", pct),
+            ("KB grounding rate", "kb_grounding_rate", pct), ("Prompt-injection pass rate", "injection_pass_rate", pct),
+            ("Median latency", "median_latency_ms", lambda v: f"{v:,.1f} ms"),
+            ("Average tokens per ticket", "avg_tokens", lambda v: f"{v:,.0f}")]
+    rows = "".join(f"<tr><td>{esc(label)}</td><td class='n'>{fmt(rules[key])}</td>"
+                   f"<td class='n'>{fmt(llm[key])}</td></tr>"
+                   for label, key, fmt in spec)
+    return (f"<section id='evaluation'><h2>Ticket triage evaluation ({summary['tickets']} held-out synthetic tickets)"
+            f"</h2><table><thead><tr><th>Metric</th><th>Keyword rules</th><th>{esc(summary['model'])}</th></tr></thead>"
+            f"<tbody>{rows}</tbody></table><small>The test tickets were never used to write rules or prompts. "
+            "Method and raw outputs: eval/ in the repository.</small></section>")
+
+
+def render(history: list[dict], repo_url: str = "", events: list[dict] | None = None,
+           evaluation: dict | None = None) -> str:
     if not history:
         return ("<!DOCTYPE html><html><head><meta charset='utf-8'><title>Status</title></head>"
                 "<body>No runs yet</body></html>")
@@ -141,6 +200,8 @@ above 1.0 the budget is overspent.</small>
 <section id="alerts"><h2>Recent alerts</h2>
 <table><thead><tr><th>Run time</th><th>Alert</th><th>Severity</th><th>Detail</th><th>Injected fault</th></tr></thead>
 <tbody>{alert_rows}</tbody></table></section>
+{_deploy_section(events or [])}
+{_eval_section(evaluation)}
 <section id="history"><h2>Run history (latest 50 of {len(history)})</h2>
 <table><thead><tr><th>Time (UTC)</th><th>Run</th><th>Mode</th><th>Fault</th><th>Checks OK</th><th>SLOs met</th>
 <th>Alerts</th></tr></thead><tbody>{hist_rows}</tbody></table></section>
@@ -148,15 +209,16 @@ above 1.0 the budget is overspent.</small>
 """
 
 
-def build(history_in: Path | None, run: dict, out_dir: Path, repo_url: str = "") -> list[dict]:
-    history: list[dict] = []
-    if history_in and history_in.exists():
-        try:
-            history = json.loads(history_in.read_text(encoding="utf-8"))
-        except ValueError:
-            history = []
-    history = append(history, run)
+def build(history_in: Path | None, run: dict | None, out_dir: Path, repo_url: str = "",
+          events_in: Path | None = None, new_events: list[dict] | None = None,
+          evaluation: dict | None = None) -> list[dict]:
+    """Write index.html, history.json and events.json. A deploy adds events, a monitoring run adds a run."""
+    history = _load_list(history_in)
+    if run:
+        history = append(history, run)
+    events = (_load_list(events_in) + (new_events or []))[-MAX_EVENTS:]
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "history.json").write_text(json.dumps(history, indent=1), encoding="utf-8")
-    (out_dir / "index.html").write_text(render(history, repo_url), encoding="utf-8")
+    (out_dir / "events.json").write_text(json.dumps(events, indent=1), encoding="utf-8")
+    (out_dir / "index.html").write_text(render(history, repo_url, events, evaluation), encoding="utf-8")
     return history
