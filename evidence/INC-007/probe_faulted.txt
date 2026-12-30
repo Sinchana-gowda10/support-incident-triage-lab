@@ -1,0 +1,4 @@
+check=health http=200 latency_ms=2.4 curl_exit=0 result=PASS
+check=auth_token http=200 latency_ms=2.7 curl_exit=0 result=PASS
+check=read_travel http=500 latency_ms=263.1 curl_exit=0 result=FAIL
+probe: FAIL (http://127.0.0.1:8000)

@@ -1,0 +1,10 @@
+$ netcheck.sh --stack
+service=api dns=PASS(172.18.0.5) tcp=PASS(2ms) http=PASS(200,6.2ms) tls=SKIP(plain) result=PASS
+service=moto dns=PASS(172.18.0.3) tcp=PASS(2ms) http=PASS(200,5.0ms) tls=SKIP(plain) result=PASS
+service=postgres dns=PASS(172.18.0.2) tcp=PASS(2ms) http=SKIP tls=SKIP(plain) result=PASS
+service=sftp dns=PASS(172.18.0.4) tcp=PASS(1ms) http=SKIP tls=SKIP(plain) result=PASS
+netcheck: all 4 services passed
+$ netcheck.sh api-uses-aws=http://moto-aws:5001/moto-api/     # the address the API is configured with
+service=api-uses-aws dns=FAIL(no address) tcp=SKIP http=SKIP tls=SKIP(plain) result=FAIL
+  diagnosis: the name 'moto-aws' does not resolve: wrong service hostname, service not started, or a different compose network
+netcheck: FAIL (1 of 1 services)

@@ -1,0 +1,7 @@
+service=api dns=PASS(172.18.0.5) tcp=PASS(2ms) http=PASS(200,5.5ms) tls=SKIP(plain) result=PASS
+service=moto dns=PASS(172.18.0.3) tcp=PASS(2ms) http=PASS(200,5.7ms) tls=SKIP(plain) result=PASS
+service=postgres dns=PASS(172.18.0.2) tcp=PASS(2ms) http=SKIP tls=SKIP(plain) result=PASS
+service=sftp dns=PASS(172.18.0.4) tcp=PASS(1ms) http=SKIP tls=SKIP(plain) result=PASS
+netcheck: all 4 services passed
+service=api-uses-aws dns=PASS(172.18.0.3) tcp=PASS(2ms) http=PASS(200,4.6ms) tls=SKIP(plain) result=PASS
+netcheck: all 1 services passed

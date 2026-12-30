@@ -17,7 +17,7 @@ from .errors import ApiError
 
 STATIC = Path(__file__).resolve().parent / "static"
 
-app = FastAPI(title="MobilityTrack API (fictional)", version="2.0.0")
+app = FastAPI(title="MobilityTrack API (fictional)", version="3.0.0")
 
 
 # --------------------------------------------------------------------------

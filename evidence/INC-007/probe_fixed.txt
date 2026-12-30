@@ -1,0 +1,4 @@
+check=health http=200 latency_ms=2.3 curl_exit=0 result=PASS
+check=auth_token http=200 latency_ms=2.2 curl_exit=0 result=PASS
+check=read_travel http=200 latency_ms=342.0 curl_exit=0 result=PASS
+probe: all checks passed (http://127.0.0.1:8000)

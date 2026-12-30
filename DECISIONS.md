@@ -24,3 +24,5 @@ Choices made while building v3.0.0, one line of reasoning each.
 | 18 | Triage prompt v2 is active, not v3. | Selection rule: highest dev macro-F1 after the policy step (v2 0.979, v3 0.957; one ticket apart), same injection pass rate, fewer tokens. Only v2 was run on the test set. |
 | 19 | CI runs pytest in three parallel shards and fails below 75% coverage. | The end-to-end drills would otherwise double the job time. |
 | 20 | The production approval is left to the repository owner. | The gate exists so that a person decides; approving it by script would record a human approval that did not happen. |
+| 21 | INC-007 has no customer KB article and is not one of the injectable app faults. | It is a deploy configuration fault; the Help Center is for problems a user can act on. It is reproduced with a Compose override. |
+| 22 | The INC-007 record uses the second drill run. | The first run showed that the log hid the cause; the log was fixed, then the drill was repeated. Both runs are linked. |

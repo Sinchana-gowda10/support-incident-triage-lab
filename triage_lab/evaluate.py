@@ -190,6 +190,18 @@ def summarise(raw: Path, set_name: str) -> dict:
             "triage": {k: score(rows, v) for k, v in groups.items()}, "kb": kb}
 
 
+def headline(summary: dict) -> dict:
+    """Rules against the LLM, the short form shown on the status page."""
+    llm_name = next(k for k in summary["triage"] if k != "rules" and not k.endswith("(model only)"))
+    kb_llm = next(v for k, v in summary["kb"].items() if k != "template")
+    keys = ("category_accuracy", "macro_f1", "priority_accuracy", "escalation_precision", "escalation_recall",
+            "injection_pass_rate", "median_latency_ms", "avg_tokens")
+    return {"set": summary["set"], "tickets": summary["tickets"], "model": summary["triage"][llm_name]["models"][0],
+            "rules": {**{k: summary["triage"]["rules"][k] for k in keys},
+                      "kb_grounding_rate": summary["kb"]["template"]["grounding_rate"]},
+            "llm": {**{k: summary["triage"][llm_name][k] for k in keys}, "kb_grounding_rate": kb_llm["grounding_rate"]}}
+
+
 def _pct(v: float | None) -> str:
     return "n/a" if v is None else f"{v:.1%}"
 

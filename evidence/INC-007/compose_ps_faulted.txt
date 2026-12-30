@@ -1,0 +1,5 @@
+api running healthy
+edge running healthy
+moto running healthy
+postgres running healthy
+sftp running healthy

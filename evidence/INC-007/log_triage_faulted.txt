@@ -1,0 +1,22 @@
+== log triage: 1 file(s), window start..end
+requests=4 2xx=3 3xx=0 4xx=0 5xx=1 first=2026-12-30T05:36:29.085Z last=2026-12-30T05:36:29.728Z
+
+== top error codes
+     1  INTERNAL_ERROR               http 500
+
+== responses per route (4xx / 5xx)
+route                                requests    4xx    5xx
+/health                                     2      0      0
+/auth/token                                 1      0      0
+/employees/{employee_id}/travel             1      0      1
+
+== latency per route (ms, nearest-rank percentiles)
+route                                requests       p50       p95       max
+/employees/{employee_id}/travel             1    261.50    261.50    261.50
+/health                                     2      0.58      1.33      1.33
+/auth/token                                 1      1.06      1.06      1.06
+
+== most recent request_ids per error code
+     1  INTERNAL_ERROR               ddcff46043a043e1
+
+RESULT: 1 server error(s) (5xx) in window

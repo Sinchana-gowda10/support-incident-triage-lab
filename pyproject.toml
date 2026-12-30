@@ -1,6 +1,6 @@
 [project]
 name = "support-incident-triage-lab"
-version = "2.0.0"
+version = "3.0.0"
 description = "Production-support lab: incident drills, on-call tooling, SLO monitoring, ticket triage and KB generation for a fictional API"
 requires-python = ">=3.12"
 license = { text = "MIT" }

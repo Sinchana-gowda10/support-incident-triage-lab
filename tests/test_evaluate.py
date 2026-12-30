@@ -86,3 +86,13 @@ def test_eval_cli_runs_rules_and_resumes(tmp_path, capsys, monkeypatch):
     assert s["triage"]["rules"]["tickets"] == s["tickets"] == len(evaluate.dataset("dev"))
     monkeypatch.delenv("LLM_BASE_URL", raising=False)
     assert cli.main(["eval", "run", "--set", "dev", "--mode", "llm", "--out", raw]) == 2
+
+
+def test_headline_picks_the_policy_corrected_llm_row():
+    row = {"category_accuracy": 0.5, "macro_f1": 0.5, "priority_accuracy": 0.5, "escalation_precision": 0.5,
+           "escalation_recall": 0.5, "injection_pass_rate": 0.5, "median_latency_ms": 1, "avg_tokens": 0,
+           "models": ["m:3b"]}
+    h = evaluate.headline({"set": "test", "tickets": 4, "kb": {"template": {"grounding_rate": 0.8}, "m-v1": {
+        "grounding_rate": 0.9}}, "triage": {"rules": row, "m-v2 (model only)": row, "m-v2": {**row, "macro_f1": 0.7}}})
+    assert h["llm"]["macro_f1"] == 0.7 and h["model"] == "m:3b"
+    assert (h["rules"]["kb_grounding_rate"], h["llm"]["kb_grounding_rate"]) == (0.8, 0.9)

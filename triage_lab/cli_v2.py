@@ -203,6 +203,8 @@ def eval_cmd(args) -> int:
     else:
         summary = evaluate.summarise(Path(args.raw), args.set)
         _write_json(args.json, summary)
+        if args.headline:
+            _write_json(args.headline, evaluate.headline(summary))
         print(evaluate.table(summary))
     return 0
 
@@ -339,6 +341,7 @@ def register(sub) -> None:
     e.add_argument("--raw", default="eval/results/raw")
     e.add_argument("--set", choices=["dev", "test"], required=True)
     e.add_argument("--json", default=None)
+    e.add_argument("--headline", default=None, help="also write the short form used by the status page")
     p.set_defaults(func=eval_cmd)
 
     p = sub.add_parser("canary", help="canary release with SLO check and automatic rollback (compose stack)")
