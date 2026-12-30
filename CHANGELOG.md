@@ -2,6 +2,37 @@
 
 All notable changes to this project. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [3.0.0] - 2026-12-30
+
+LLM layer with a held-out evaluation, Terraform, canary deploys with automatic rollback, and network diagnosis.
+Without the new options, all v2 commands behave as before. Measured results: [REPORT_v3.md](REPORT_v3.md).
+
+### Added
+- **LLM layer** (opt-in): OpenAI-compatible client, tested with Ollama and `phi4-mini`. Triage with `--llm`, KB drafts and
+  escalation summaries, top-k retrieval, a prompt token budget and token logging.
+- **Guardrails:** redaction of emails and secrets, untrusted-text wrapping, prompt-injection flag, JSON-schema validation, a policy
+  step in code, and a fallback to rules or templates. The output states which path was used.
+- **Versioned prompts** (`prompts/`) with few-shot examples and a changelog with dev-set scores.
+- **Evaluation** (`eval/`, `python -m triage_lab eval`): frozen test set of 118 tickets, a separate dev set of 47, raw outputs in
+  `eval/results/`. The workflow `llm-eval.yml` runs the model on demand.
+- **Terraform** (`infra/`, `infra.yml`): S3, DynamoDB with GSIs, log group, metric filters and SLO alarms on LocalStack.
+- **Deploys** (`deploy.yml`): staging checks, canary, rollback drill, manual approval, GHCR tags with version and git SHA, status page.
+- **`netcheck.sh`**, incident INC-007 with change record and post-incident review, and two runbooks (network, deploy rollback).
+- 55 new tests, including all six v1 drills, the SFTP ingest and newman end to end.
+
+### Changed
+- A version tag starts `deploy.yml`; `release.yml` is manual and has the same approval gate.
+- CI runs pytest in three shards and fails below 75% coverage. Workflow steps use `pipefail`.
+- The API log records the type and message of an internal error. The response does not.
+- The status page shows evaluation results and deploy / rollback events.
+
+### Known issues
+- AWS is emulated and "production" is a published image; no server runs it.
+- Tickets, prompts and guardrail patterns have one author, so real tickets may score lower.
+- The LLM needs seconds per ticket on a CPU; the rules need under a millisecond.
+- There is no KB article for INC-007: it is an internal configuration fault that users cannot fix themselves.
+- KI-007 and KI-008 from 1.1.0 are still open.
+
 ## [2.0.0] - 2026-12-28
 
 Production-support / on-call release: CI/CD, containers, Linux on-call tooling, SLOs and alerting,

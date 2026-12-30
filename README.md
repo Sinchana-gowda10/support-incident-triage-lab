@@ -1,28 +1,44 @@
 # Support Incident Triage Lab
 
 [![CI](https://github.com/Sinchana-gowda10/support-incident-triage-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Sinchana-gowda10/support-incident-triage-lab/actions/workflows/ci.yml)
-[![Release image](https://github.com/Sinchana-gowda10/support-incident-triage-lab/actions/workflows/release.yml/badge.svg)](https://github.com/Sinchana-gowda10/support-incident-triage-lab/actions/workflows/release.yml)
+[![Deploy](https://github.com/Sinchana-gowda10/support-incident-triage-lab/actions/workflows/deploy.yml/badge.svg)](https://github.com/Sinchana-gowda10/support-incident-triage-lab/actions/workflows/deploy.yml)
 [![Synthetic monitoring](https://github.com/Sinchana-gowda10/support-incident-triage-lab/actions/workflows/synthetic-monitoring.yml/badge.svg?branch=main)](https://github.com/Sinchana-gowda10/support-incident-triage-lab/actions/workflows/synthetic-monitoring.yml)
 [![Container](https://img.shields.io/badge/ghcr.io-support--incident--triage--lab-blue?logo=docker)](https://github.com/Sinchana-gowda10/support-incident-triage-lab/pkgs/container/support-incident-triage-lab)
 [![Status page](https://img.shields.io/badge/status-page-brightgreen)](https://sinchana-gowda10.github.io/support-incident-triage-lab/)
 
 A hands-on simulation of **production support and on-call engineering** on a small but realistic app.
-Six production incidents are injected into "MobilityTrack", a fictional tracker of employees'
+Seven production incidents are injected into "MobilityTrack", a fictional tracker of employees'
 business-travel days per country, then **detected, triaged, root-caused, fixed, validated and documented**
-with ITIL-style records. Version 2.0.0 adds the operations layer around it: **CI/CD, a containerised
-stack, a Linux on-call toolkit, SLOs with alerting, synthetic monitoring with a public status page and
-on-call issues, automated ticket triage and automatic knowledge-base generation**. No cloud accounts or
-paid services: AWS is emulated with moto, and containers are built and run only in GitHub Actions.
-The data is synthetic.
+with ITIL-style records. Around it runs an operations layer: CI/CD, containers, SLOs with alerting, a status page,
+on-call scripts and ticket triage. Version 3.0.0 adds:
 
-**Results from the v1 drills, all measured:** 6/6 incidents detected and validated by automation,
-plus 47/47 pytest and 46/46 Postman assertions passing on the fixed build.
+- **An LLM layer on a small open model** (`phi4-mini`, 3.8B, on CPU through Ollama) for ticket triage, KB drafts and
+  escalation summaries, with versioned prompts, retrieval, a token budget and guardrails.
+- **An evaluation on a held-out test set** of 118 tickets that compares the keyword rules with the LLM.
+- **Terraform** for the AWS resources, applied to LocalStack in CI.
+- **Staging, canary and automatic rollback**, with a manual approval before production.
+- **`netcheck.sh`** and a networking incident (INC-007).
 
-* Duplicate SFTP load: 238 duplicate rows and 33 false 183-day flags found, then removed (0 after).
-* Cross-tenant exposure: 7,678 other-firm rows exposed before the fix, 0 after.
-* Scan replaced by Query: p95 went from 5.5 s to 0.7 s, and items read per request from 20,495 to about 10.
+All data is synthetic. AWS is emulated (moto, LocalStack). There are no cloud accounts and no paid services, and
+containers are built and run only in GitHub Actions. Results: [REPORT_v3.md](REPORT_v3.md). Choices: [DECISIONS.md](DECISIONS.md).
 
-v2.0.0 measured results are in [REPORT_v2.md](REPORT_v2.md).
+<!-- eval:start -->
+| Held-out test set, 118 synthetic tickets | Keyword rules (baseline) | LLM (`phi4-mini`, prompt v2) |
+|---|---:|---:|
+| Category accuracy | 51.7% | **89.0%** |
+| Category macro-F1 | 0.499 | **0.896** |
+| Priority accuracy | 54.2% | **87.3%** |
+| Escalation precision | 65.6% | **88.0%** |
+| Escalation recall | 76.9% | **84.6%** |
+| KB grounding rate (4 articles; baseline = template) | 65.8% (25/38) | **90.3%** (28/31) |
+| Prompt-injection pass rate (14 tickets) | **85.7%** (12/14) | 64.3% (9/14) |
+| Median latency per ticket (CI runner, CPU) | **0.5 ms** | 10.1 s |
+| Average tokens per ticket | **0** | 1,077 |
+
+The LLM sorts tickets much better than the rules. It is slower and easier to manipulate: 5 of 14 injection tickets changed its
+answer, and 2 of those 5 were not flagged. It should suggest a triage for a person to check, not page or close on its own.
+Details: [eval/README.md](eval/README.md).
+<!-- eval:end -->
 
 ## Architecture
 
@@ -45,14 +61,21 @@ flowchart LR
         end
         PG[("PostgreSQL 16 replica<br/>(pgserver locally, postgres:16 in compose)")]
     end
-    subgraph Ops["Operations layer (v2.0.0)"]
-        TK["on-call toolkit<br/>log_triage / probe / sysinfo"]
+    subgraph LLM["LLM layer (v3.0.0, opt-in)"]
+        RET["retrieval: top-3 tickets + KB<br/>token budget, versioned prompts"]
+        OLL["Ollama, phi4-mini on CPU<br/>(any OpenAI-compatible URL)"]
+        GRD["guardrails: redaction, injection flag,<br/>JSON schema, policy step"]
+    end
+    subgraph Ops["Operations layer"]
+        TK["on-call toolkit<br/>log_triage / probe / sysinfo / netcheck"]
         SLO["slo-report + alert rules<br/>monitoring/slo.yaml"]
         TIX[("tickets (SQLite)<br/>auto-triage, SLA clock")]
         KB["kb generate<br/>KB drafts + PIRs"]
     end
     subgraph GH["GitHub"]
-        CI["Actions: CI, release,<br/>synthetic monitoring (6 h)"]
+        CI["Actions: CI, synthetic monitoring (6 h),<br/>LLM evaluation (manual)"]
+        TF["Terraform on LocalStack:<br/>plan, apply, smoke test, destroy"]
+        CD["Deploy: staging, canary, rollback,<br/>manual approval"]
         GHCR[("ghcr.io image")]
         PAGES["Pages status page"]
         ISS["Issues: On-call alert"]
@@ -68,7 +91,10 @@ flowchart LR
     DDB -.->|freshness| SLO
     SLO -->|alarm state| CW
     TIX -.->|TF-IDF match| KB
-    CI --> GHCR
+    TIX & KB -.->|"--llm"| RET --> OLL --> GRD
+    GRD -->|"answer, or rules / template on failure"| TIX & KB
+    CD -->|after approval| GHCR
+    CD -->|deploy and rollback events| PAGES
     CI -->|probes, SLOs, alerts| PAGES
     CI -->|alert fired / recovered| ISS
 ```
@@ -95,9 +121,10 @@ sftpserver 0.3, Playwright 1.65 (headless Chromium), pytest 9.2, Postman collect
 | [INC-004](docs/incidents/INC-004.md) | UI | P3 | Playwright console + network capture | `getElementById("submitBtn")` vs id `submit-btn` | Correct id + id-consistency test | TypeError 1 -> 0; POST /travel 201 |
 | [INC-005](docs/incidents/INC-005.md) | Security | P1 | newman negative tests + CloudWatch | Report trusted `?firm=` and skipped role check | Tenant from token + firm_admin role check | Cross-firm rows 7,678 -> 0; newman 5/16 -> 0/16 failed |
 | [INC-006](docs/incidents/INC-006.md) | Performance | P3 | Latency test + Athena-style p95 | DynamoDB Scan + filter instead of GSI Query | Query tenant-scoped GSI | p95 5,511 ms -> 705 ms; items read 20,495 -> 10.3 |
+| [INC-007](docs/incidents/INC-007.md) | Network | P1 | Synthetic probe, then `netcheck.sh` | API configured with a hostname that does not exist (`moto-aws`) | Correct the hostname, redeploy the API | Travel check 500 -> 200; netcheck `dns=FAIL` -> PASS |
 
-Each incident has a change record ([docs/changes](docs/changes)) and a client-facing KB article
-([docs/kb](docs/kb)). The P1 data issue also has a problem record ([PRB-001](docs/problems/PRB-001.md)),
+Each incident has a change record ([docs/changes](docs/changes)). INC-001 to INC-006 also have a client-facing KB
+article ([docs/kb](docs/kb)). The P1 data issue also has a problem record ([PRB-001](docs/problems/PRB-001.md)),
 and two items were escalated as Azure DevOps-style bugs ([docs/escalations](docs/escalations)). Drill
 times are *automated drill time* (machine time from fault enabled to validation passed). They are not
 human resolution times.
@@ -111,13 +138,60 @@ Other evidence: CloudWatch filter results, newman JSON/JUnit, SQL outputs, the s
 Athena-style query results are in [`evidence/`](evidence). The final metrics are in
 [`evidence/report/metrics.json`](evidence/report/metrics.json) and [REPORT.md](REPORT.md).
 
+## v3.0.0: LLM, Terraform, canary deploys
+
+### LLM layer
+The LLM is opt-in; without it every command works as in v2. The output always says which path produced it
+(`llm` or `fallback`, with the reason for a fallback).
+
+```bash
+ollama pull phi4-mini
+python -m triage_lab tickets new --firm "Aldervale Consulting" --text "Report shows another firm's staff" --llm
+```
+
+| Setting | Default |
+|---|---|
+| `LLM_BASE_URL` / `LLM_MODEL` | Ollama on localhost / `phi4-mini`; any OpenAI-compatible server works |
+| `LLM_TOKEN_BUDGET` | 2600 prompt tokens; the least similar context is dropped first |
+
+How a ticket is handled: emails and secrets are redacted, the ticket is wrapped as untrusted data, the model must return JSON that
+matches a schema, one repair attempt is allowed, and a failure falls back to the keyword rules. The priority range per category and
+the escalation rule are then enforced in code. KB drafts and escalation summaries are rejected if they contain facts that are not in the
+incident records. Prompts and their dev-set scores: [prompts/CHANGELOG.md](prompts/CHANGELOG.md). Method and raw outputs: [eval/](eval/README.md).
+
+### Terraform ([`infra/`](infra))
+S3 bucket, three DynamoDB tables with two GSIs, the API log group, metric filters and four CloudWatch alarms whose thresholds are read
+from `monitoring/slo.yaml`. [`infra.yml`](.github/workflows/infra.yml) runs fmt, validate, plan, apply against LocalStack, a drift check,
+smoke tests of the resources and of the API on top of them, and destroy. It has never been applied to real AWS.
+
+### Deploy flow ([docs/deploy.md](docs/deploy.md))
+```mermaid
+flowchart LR
+    T[version tag] --> B[build once]
+    B --> S["staging: netcheck,<br/>probe, newman"]
+    B --> C["canary 20 / 50 / 100%<br/>must be promoted"]
+    B --> R["broken release<br/>must be rolled back"]
+    S & C & R --> A{"manual approval"}
+    A --> P["GHCR: version + git SHA"] --> W[status page]
+```
+Every run also rolls out a deliberately broken release to prove that the rollback works. Runbook:
+[RB-deploy-rollback](docs/runbooks/RB-deploy-rollback.md).
+
+### Network check
+[`netcheck.sh`](scripts/oncall/netcheck.sh) checks DNS, TCP, HTTP and TLS per service, names the first layer that fails and exits
+non-zero. Runbook: [RB-network-connectivity](docs/runbooks/RB-network-connectivity.md).
+
 ## v2.0.0: operations layer
 
 ### CI/CD (GitHub Actions)
 | Workflow | Trigger | What it does |
 |---|---|---|
-| [`ci.yml`](.github/workflows/ci.yml) | push, PR | ruff lint; full pytest suite with coverage on Linux (moto, embedded PostgreSQL, SFTP, Playwright); shellcheck; secret scan of tracked files and history; newman against the API started in CI; Docker build + compose stack test (healthy wait, seed, ingest, newman, smoke probe) |
-| [`release.yml`](.github/workflows/release.yml) | tag `v*` | builds the image and publishes it to `ghcr.io/sinchana-gowda10/support-incident-triage-lab` with `GITHUB_TOKEN` (`packages: write`), then pulls it back and checks the container becomes healthy |
+| [`ci.yml`](.github/workflows/ci.yml) | push, PR | ruff lint; full pytest suite in three parallel shards with combined coverage (fails below 75%) on Linux (moto, embedded PostgreSQL, SFTP, Playwright); shellcheck; secret scan of tracked files and history; newman against the API started in CI; Docker build + compose stack test (healthy wait, seed, ingest, newman, smoke probe) |
+| [`deploy.yml`](.github/workflows/deploy.yml) | tag `v*`, manual | staging, canary, rollback drill, approval gate, GHCR, status page (see above) |
+| [`infra.yml`](.github/workflows/infra.yml) | push to infra files, manual | Terraform on LocalStack |
+| [`llm-eval.yml`](.github/workflows/llm-eval.yml) | manual | LLM evaluation with Ollama on the runner |
+| [`network-drill.yml`](.github/workflows/network-drill.yml) | manual | INC-007: break the hostname, diagnose, fix, validate |
+| [`release.yml`](.github/workflows/release.yml) | manual | v2 image release, kept as a fallback behind the same approval gate |
 | [`synthetic-monitoring.yml`](.github/workflows/synthetic-monitoring.yml) | every 6 h + manual | starts the stack, sends client traffic, runs probes, `slo-report` and the alert rules, publishes the [status page](https://sinchana-gowda10.github.io/support-incident-triage-lab/), opens / updates / closes the **On-call alert** issue |
 
 No workflow commits to the repository. The status page keeps its run history in `history.json` on the Pages site.
@@ -147,6 +221,7 @@ All scripts use `set -euo pipefail`, pass shellcheck, print `--help`, and use do
 |---|---|---|
 | `log_triage.sh [-d DIR] [--since/--until TS \| --last MIN] [--route PREFIX]` | Summarises the JSON request logs with jq + awk: totals, top error codes, 4xx/5xx per route, p50/p95/max latency per route, most recent request ids per error code | 0 ok, 1 5xx present, 2 usage, 3 no logs / no parser, 4 empty window |
 | `probe.sh [-u URL] [--max-latency-ms N]` | Synthetic checks with curl: `/health`, `POST /auth/token`, `GET /employees/{id}/travel` with the integrations' lower-case `bearer` scheme; latency + HTTP code per check | 0 all pass, 1 a check failed, 2 usage, 3 no curl |
+| `netcheck.sh [--stack] [--edge] [name=url ...]` | DNS, TCP, HTTP and TLS check per service, with a one-line diagnosis | 0 all pass, 1 a check failed, 2 usage, 3 no curl / openssl |
 | `sysinfo.sh [--ports name:port,...]` | Service processes, listening ports, disk use, memory | 0 ok, 1 port closed or threshold breached, 2 usage |
 
 ### SLOs and alerting ([`monitoring/slo.yaml`](monitoring/slo.yaml))
@@ -193,8 +268,10 @@ python -m triage_lab tickets new --firm "Aldervale Consulting" --text "Our repor
 python -m triage_lab tickets queue             # open tickets by priority and due time
 python -m triage_lab tickets escalate FB-0003  # ESCALATED + ADO-style record (format of docs/escalations/)
 python -m triage_lab tickets sla-report
-python -m triage_lab tickets metrics           # accuracy vs the generator's hidden labels
+python -m triage_lab tickets metrics           # in-sample accuracy on the generator's labels
 ```
+The 96.7% category accuracy reported for v2 was measured on the tickets the rules were written for. The held-out
+result is in the table at the top.
 
 ### Knowledge-base generation (`python -m triage_lab kb generate INC-00N | --all`)
 Builds a draft KB article (symptom, cause in plain language, resolution, Tier 1 first-contact steps) and a
@@ -267,14 +344,18 @@ triage_lab/monitoring.py, status_page.py   SLIs/SLOs, alert rules, CloudWatch al
 triage_lab/tickets/  ticket store, auto-triage, SLA clock, escalation records (v2)
 triage_lab/kbgen.py, llm.py   KB draft + post-incident review generation, optional guarded LLM rewrite (v2)
 monitoring/        slo.yaml: SLO definitions and alert rules (v2)
-scripts/oncall/    log_triage.sh, probe.sh, sysinfo.sh (v2); scripts/secret_scan.sh
-.github/workflows/ ci.yml, release.yml, synthetic-monitoring.yml (v2)
+scripts/oncall/    log_triage.sh, probe.sh, sysinfo.sh (v2), netcheck.sh (v3); scripts/secret_scan.sh
+.github/workflows/ ci, synthetic-monitoring, release (v2); deploy, infra, llm-eval, network-drill (v3)
+triage_lab/llm_client.py, guardrails.py, retrieval.py, llm_tasks.py, evaluate.py   LLM layer and evaluation (v3)
+triage_lab/canary.py, docker-compose.canary.yml, deploy/   canary rollout, edge proxy, broken test release (v3)
+prompts/, eval/    versioned prompts, datasets, raw evaluation outputs (v3)
+infra/             Terraform (v3)
 Dockerfile, docker-compose.yml   container image and stack (v2, built in CI only)
 sql/validation/    PostgreSQL checks: duplicates, orphans, overlaps, trip length, 183-day, isolation
 sql/fixes/         safe production fixes (pre-check, backup, transaction, guarded post-check, rollback)
 sql/athena/        Athena-style queries + reference Athena DDL
 postman/           v2.1 collection + local environment (folders: Auth, Employees, Travel, Reports, Negative Tests)
-tests/             144 pytest tests: a regression test per incident, Playwright help-page tests, v2 ops tests
+tests/             199 pytest tests: a regression test per incident, Playwright help-page tests, v2 ops tests
 docs/product/      feedback themes, user stories and RICE backlog (v1.1.0)
 docs/              SLA policy, incidents, problem, changes, escalations, KB (+ drafts/), reviews/, runbooks, handover
 data/feedback/     synthetic user feedback tickets (150 rows)
@@ -284,7 +365,7 @@ evidence/          drill outputs, screenshots, newman/pytest results, metrics
 ## Skills demonstrated (production support / system development engineering)
 | Role requirement | Where it shows |
 |---|---|
-| Incident triage and prioritisation (ITIL) | SLA matrix P1-P4, six incident records with impact, triage steps and status history |
+| Incident triage and prioritisation (ITIL) | SLA matrix P1-P4, seven incident records with impact, triage steps and status history |
 | Log analysis | CloudWatch Logs filters on structured JSON logs (request_id, error_code); Athena-style SQL over S3 log partitions |
 | SQL for investigation and data fixes | Validation queries with CTEs, window functions and joins; safe-fix pattern with backup and rollback |
 | API testing | Postman collection with schema checks and negative tests, run headless with newman (JSON and JUnit) |
@@ -292,7 +373,7 @@ evidence/          drill outputs, screenshots, newman/pytest results, metrics
 | File-transfer support | Real SFTP endpoint, re-delivery handling, checksum registry, quarantine |
 | Browser troubleshooting | DevTools console and network evidence captured with Playwright |
 | Root cause and problem management | 5-whys in PRB-001, known-error entry, preventive actions |
-| Change management | Six change records with risk, rollback and measured validation |
+| Change management | Seven change records with risk, rollback and measured validation |
 | Escalation to development | Azure DevOps-style bugs with repro steps, expected vs actual and business impact |
 | Knowledge management | Client-friendly KB articles with Tier 1 first-contact resolution steps |
 | Continuous improvement | Trend report with three recommendations to reduce escalations |
@@ -301,6 +382,10 @@ evidence/          drill outputs, screenshots, newman/pytest results, metrics
 | Linux on-call tooling | Bash + jq + awk + curl scripts with exit codes, used in every runbook |
 | Monitoring and SLOs | SLIs, error budgets, burn rate, alert rules mapped to CloudWatch alarms, synthetic probes, status page |
 | On-call practice | Game day: fault -> alert -> issue -> diagnosis -> fix -> recovery -> closed issue, with timings |
+| Infrastructure as code | Terraform with plan, apply, drift check, smoke test and destroy in CI (LocalStack) |
+| Safe deploys | Canary judged by SLO limits, automatic rollback proven on a broken release, approval gate |
+| LLM engineering | Prompt versions, retrieval, structured output, guardrails, held-out evaluation against a baseline |
+| Networking | DNS/TCP/HTTP/TLS check script, INC-007 diagnosis |
 | Support automation | Ticket auto-triage with SLA clock and escalation records; KB and post-incident review generation |
 
 ## License

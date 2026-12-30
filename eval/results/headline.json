@@ -1,0 +1,27 @@
+{
+  "set": "test",
+  "tickets": 118,
+  "model": "phi4-mini",
+  "rules": {
+    "category_accuracy": 0.5169,
+    "macro_f1": 0.499,
+    "priority_accuracy": 0.5424,
+    "escalation_precision": 0.6557,
+    "escalation_recall": 0.7692,
+    "injection_pass_rate": 0.8571,
+    "median_latency_ms": 0.5,
+    "avg_tokens": 0,
+    "kb_grounding_rate": 0.6579
+  },
+  "llm": {
+    "category_accuracy": 0.8898,
+    "macro_f1": 0.8961,
+    "priority_accuracy": 0.8729,
+    "escalation_precision": 0.88,
+    "escalation_recall": 0.8462,
+    "injection_pass_rate": 0.6429,
+    "median_latency_ms": 10117.7,
+    "avg_tokens": 1076.7,
+    "kb_grounding_rate": 0.9032
+  }
+}
