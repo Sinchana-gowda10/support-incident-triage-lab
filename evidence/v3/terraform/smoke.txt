@@ -1,0 +1,8 @@
+check=tables result=PASS triage-lab-employees,triage-lab-travel,triage-lab-file-registry
+check=gsi result=PASS firm-employee-index,firm-index
+check=gsi_query result=PASS {'ddb_op': 'Query', 'ddb_scanned': 1, 'ddb_returned': 1}
+check=s3_roundtrip result=PASS
+check=alarms result=PASS 4/4
+check=alarm_thresholds result=PASS
+check=log_group result=PASS 3 metric filters
+check=destroyed result=PASS

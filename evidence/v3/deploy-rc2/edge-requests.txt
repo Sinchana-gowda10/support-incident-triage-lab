@@ -1,0 +1,3 @@
+     92 release=api status=200
+     12 release=api-canary status=200
+      6 release=api-canary status=500

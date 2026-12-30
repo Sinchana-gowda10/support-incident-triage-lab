@@ -1,0 +1,6 @@
+service=api dns=PASS(172.18.0.5) tcp=PASS(1ms) http=PASS(200,4.0ms) tls=SKIP(plain) result=PASS
+service=moto dns=PASS(172.18.0.4) tcp=PASS(1ms) http=PASS(200,3.6ms) tls=SKIP(plain) result=PASS
+service=postgres dns=PASS(172.18.0.3) tcp=PASS(1ms) http=SKIP tls=SKIP(plain) result=PASS
+service=sftp dns=PASS(172.18.0.2) tcp=PASS(1ms) http=SKIP tls=SKIP(plain) result=PASS
+service=edge dns=PASS(172.18.0.6) tcp=PASS(1ms) http=PASS(200,4.8ms) tls=PASS(until Jan 29 05:42:56 2027 GMT) result=PASS
+netcheck: all 5 services passed

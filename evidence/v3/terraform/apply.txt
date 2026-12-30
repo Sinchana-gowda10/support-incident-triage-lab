@@ -1,0 +1,49 @@
+aws_cloudwatch_metric_alarm.latency_p95: Creating...
+aws_dynamodb_table.employees: Creating...
+aws_cloudwatch_metric_alarm.count["api-401-spike"]: Creating...
+aws_cloudwatch_metric_alarm.data_stale: Creating...
+aws_cloudwatch_log_group.api: Creating...
+aws_dynamodb_table.travel: Creating...
+aws_s3_bucket.data: Creating...
+aws_cloudwatch_metric_alarm.count["api-5xx-spike"]: Creating...
+aws_dynamodb_table.file_registry: Creating...
+aws_cloudwatch_metric_alarm.count["api-5xx-spike"]: Creation complete after 1s [id=triage-lab-Api5xxCount-high]
+aws_cloudwatch_metric_alarm.count["api-401-spike"]: Creation complete after 1s [id=triage-lab-Api401Count-high]
+aws_cloudwatch_metric_alarm.data_stale: Creation complete after 1s [id=triage-lab-DataFreshnessHours-high]
+aws_cloudwatch_metric_alarm.latency_p95: Creation complete after 1s [id=triage-lab-ApiLatencyP95-high]
+aws_cloudwatch_log_group.api: Creation complete after 1s [id=/triage-lab/api]
+aws_cloudwatch_log_metric_filter.latency: Creating...
+aws_cloudwatch_log_metric_filter.count["api-401-spike"]: Creating...
+aws_cloudwatch_log_metric_filter.count["api-5xx-spike"]: Creating...
+aws_cloudwatch_log_metric_filter.latency: Creation complete after 0s [id=api-latency-ms]
+aws_cloudwatch_log_metric_filter.count["api-401-spike"]: Creation complete after 0s [id=api-401-count]
+aws_s3_bucket.data: Creation complete after 1s [id=triage-lab-data]
+aws_s3_bucket_public_access_block.data: Creating...
+aws_s3_bucket_versioning.data: Creating...
+aws_cloudwatch_log_metric_filter.count["api-5xx-spike"]: Creation complete after 0s [id=api-5xx-count]
+aws_s3_bucket_public_access_block.data: Creation complete after 0s [id=triage-lab-data]
+aws_dynamodb_table.file_registry: Creation complete after 3s [id=triage-lab-file-registry]
+aws_dynamodb_table.employees: Creation complete after 3s [id=triage-lab-employees]
+aws_dynamodb_table.travel: Creation complete after 3s [id=triage-lab-travel]
+aws_s3_bucket_versioning.data: Creation complete after 2s [id=triage-lab-data]
+
+Apply complete! Resources: 14 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+alarms = [
+  "triage-lab-Api401Count-high",
+  "triage-lab-Api5xxCount-high",
+  "triage-lab-ApiLatencyP95-high",
+  "triage-lab-DataFreshnessHours-high",
+]
+bucket = "triage-lab-data"
+tables = [
+  "triage-lab-employees",
+  "triage-lab-travel",
+  "triage-lab-file-registry",
+]
+travel_indexes = [
+  "firm-employee-index",
+  "firm-index",
+]

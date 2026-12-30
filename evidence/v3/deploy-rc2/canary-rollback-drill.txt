@@ -1,0 +1,19 @@
+2026-12-30T05:44:02.944Z  candidate_start    triage-lab:3.0.0-rc.2-broken
+2026-12-30T05:44:08.869Z  candidate_healthy  container health check passed
+2026-12-30T05:44:09.972Z  traffic_shifted    20% to the candidate
+2026-12-30T05:44:16.831Z  slo_check          20%: candidate 8 requests, 2 errors, p95 44.8 ms
+2026-12-30T05:44:17.941Z  traffic_shifted    50% to the candidate
+2026-12-30T05:44:18.277Z  slo_check          50%: candidate 8 requests, 4 errors, p95 15.3 ms
+2026-12-30T05:44:18.277Z  slo_breach         error rate 50.0% > 0.5% (4/8 requests)
+2026-12-30T05:44:19.387Z  traffic_restored   100% to the current release
+2026-12-30T05:44:22.776Z  rollback_verified  20 requests, 0 errors, image ghcr.io/sinchana-gowda10/support-incident-triage-lab:2.0.0
+{
+  "outcome": "rolled_back",
+  "reason": "error rate 50.0% > 0.5% (4/8 requests)",
+  "serving_image": "ghcr.io/sinchana-gowda10/support-incident-triage-lab:2.0.0",
+  "seconds": {
+    "exposure_to_detection": 8.3,
+    "breach_to_traffic_restored": 1.11,
+    "time_to_rollback": 4.5
+  }
+}

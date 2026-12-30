@@ -1,0 +1,15 @@
+2026-12-30T05:43:44.141Z  candidate_start    triage-lab:3.0.0-rc.2
+2026-12-30T05:43:49.976Z  candidate_healthy  container health check passed
+2026-12-30T05:43:51.076Z  traffic_shifted    20% to the candidate
+2026-12-30T05:43:58.230Z  slo_check          20%: candidate 15 requests, 0 errors, p95 263.2 ms
+2026-12-30T05:43:59.335Z  traffic_shifted    50% to the candidate
+2026-12-30T05:44:06.421Z  slo_check          50%: candidate 24 requests, 0 errors, p95 234.3 ms
+2026-12-30T05:44:07.525Z  traffic_shifted    100% to the candidate
+2026-12-30T05:44:14.650Z  slo_check          100%: candidate 60 requests, 0 errors, p95 240.8 ms
+2026-12-30T05:44:25.013Z  promoted           triage-lab:3.0.0-rc.2
+{
+  "outcome": "promoted",
+  "reason": null,
+  "serving_image": "triage-lab:3.0.0-rc.2",
+  "seconds": null
+}
