@@ -1,12 +1,15 @@
 """Terraform, compose and drill configuration stay consistent with the application's own names."""
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
 import yaml
+from botocore.exceptions import EndpointConnectionError
 
-from triage_lab import config, infra, monitoring
+from conftest import token_for
+from triage_lab import config, infra, monitoring, repository
 
 ROOT = Path(__file__).resolve().parent.parent
 TF = "\n".join(p.read_text(encoding="utf-8") for p in sorted((ROOT / "infra").glob("*.tf")))
@@ -61,3 +64,16 @@ def test_compose_configuration_only_names_existing_services():
 def test_broken_release_breaks_an_existing_name():
     text = (ROOT / "deploy" / "broken-release" / "Dockerfile").read_text(encoding="utf-8")
     assert f'"{config.TRAVEL_GSI}"' in text
+
+
+def test_inc007_cause_is_in_the_request_log_but_not_in_the_response(client, monkeypatch):
+    def unreachable(*args, **kwargs):
+        raise EndpointConnectionError(endpoint_url="http://moto-aws:5001/")
+
+    monkeypatch.setattr(repository, "travel_for_employee", unreachable)
+    r = client.get("/employees/E00001/travel", headers={"Authorization": f"Bearer {token_for(client, 'ald-admin')}"})
+    assert r.status_code == 500 and r.json()["error"]["code"] == "INTERNAL_ERROR"
+    assert "moto-aws" not in r.text
+    last = json.loads((config.LOG_DIR / "api_main.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+    assert last["error_detail"].startswith("EndpointConnectionError")
+    assert "http://moto-aws:5001/" in last["error_detail"]

@@ -33,8 +33,10 @@ async def request_logger(request: Request, call_next):
     try:
         response = await call_next(request)
         status = response.status_code
-    except Exception:
+    except Exception as exc:
         request.state.log["error_code"] = "INTERNAL_ERROR"
+        # server-side log only, never in the response: without it INC-007 showed a bare INTERNAL_ERROR
+        request.state.log["error_detail"] = f"{type(exc).__name__}: {exc}"[:200]
         response = JSONResponse(
             {"error": {"code": "INTERNAL_ERROR", "message": "Unexpected error", "request_id": request_id}},
             status_code=500,
@@ -54,7 +56,7 @@ async def request_logger(request: Request, call_next):
         "user_agent": request.headers.get("user-agent", "")[:80],
         "faults": sorted(faults.active()),
     }
-    for extra in ("ddb_op", "ddb_scanned", "ddb_returned", "rows_returned", "cross_firm_rows"):
+    for extra in ("error_detail", "ddb_op", "ddb_scanned", "ddb_returned", "rows_returned", "cross_firm_rows"):
         if extra in request.state.log:
             record[extra] = request.state.log[extra]
     if not request.url.path.startswith("/ui"):

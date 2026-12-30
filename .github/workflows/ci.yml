@@ -37,8 +37,15 @@ jobs:
         run: bash scripts/secret_scan.sh --all-history
 
   test:
-    name: pytest + coverage (moto, PostgreSQL, SFTP, Playwright)
+    name: pytest shard ${{ matrix.shard }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:       # "rest" takes every file the others do not name, so a new test file always runs
+          - {shard: drills, args: "tests/test_lab_end_to_end.py"}
+          - {shard: ui, args: "tests/test_ui_help_e2e.py tests/test_feedback.py tests/test_sql_validation.py"}
+          - {shard: rest, args: "tests --ignore=tests/test_lab_end_to_end.py --ignore=tests/test_ui_help_e2e.py --ignore=tests/test_feedback.py --ignore=tests/test_sql_validation.py"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -55,24 +62,61 @@ jobs:
       - name: Playwright browser
         run: python -m playwright install --with-deps chromium
       - name: pytest
+        env:
+          COVERAGE_FILE: coverage-${{ matrix.shard }}.db
         run: |
-          python -m pytest -q -p no:cacheprovider \
-            --cov=triage_lab --cov-report=term --cov-report=xml:coverage.xml \
-            --junitxml=pytest-junit.xml | tee pytest.txt
-          {
-            echo "### pytest"
-            echo '```'
-            grep -E "passed|failed|^TOTAL" pytest.txt
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+          python -m pytest -q -p no:cacheprovider --durations=5 --cov=triage_lab --cov-report= \
+            --junitxml=junit-${{ matrix.shard }}.xml ${{ matrix.args }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shard-${{ matrix.shard }}
+          path: |
+            junit-*.xml
+            coverage-*.db
+
+  coverage:
+    name: test total + coverage
+    needs: test
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -q coverage==7.18.1
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: shard-*
+          merge-multiple: true
+      - name: combine the shards (fails below 75% coverage or on any failed test)
+        run: |
+          coverage combine -q coverage-*.db
+          coverage xml -q
+          coverage report --fail-under=75 | tee coverage.txt
+          python - <<'PY' | tee total.txt
+          import glob, sys
+          import xml.etree.ElementTree as ET
+          t = {k: 0 for k in ("tests", "failures", "errors", "skipped")}
+          files = glob.glob("junit-*.xml")
+          for f in files:
+              for s in ET.parse(f).getroot().iter("testsuite"):
+                  for k in t:
+                      t[k] += int(s.get(k, 0))
+          print(f"{len(files)} shards: {t['tests']} tests, {t['failures'] + t['errors']} failed, {t['skipped']} skipped")
+          sys.exit(1 if len(files) != 3 or t["failures"] or t["errors"] else 0)
+          PY
+          { echo "### pytest"; echo '```'; cat total.txt; tail -1 coverage.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: test-results
           path: |
-            pytest.txt
-            pytest-junit.xml
+            coverage.txt
             coverage.xml
+            total.txt
+            junit-*.xml
 
   api-newman:
     name: API + newman + on-call toolkit (host services)

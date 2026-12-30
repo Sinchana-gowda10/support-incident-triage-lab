@@ -10,7 +10,7 @@
 #   --max-latency-ms N  an HTTP answer slower than this fails (default 2000)
 #   --min-cert-days N   a certificate that expires sooner fails (default 14)
 # Output: one line per service, then a diagnosis line for every failure:
-#   service=api dns=PASS(172.18.0.5) tcp=PASS(1ms) http=PASS(200,12ms) tls=SKIP(plain) result=PASS
+#   service=api dns=PASS(172.18.0.5) tcp=PASS(1ms) http=PASS(200,12.3ms) tls=SKIP(plain) result=PASS
 # HTTP passes on any status below 500 (a 401 or 404 proves the service answers). Certificates are
 # checked for expiry, not for trust: the lab's edge certificate is self-signed.
 # Exit:  0 every service passed, 1 at least one failed, 2 usage error, 3 curl or openssl missing
@@ -104,12 +104,12 @@ check_target() {
     rc=0
     out="$(curl -ksS -o /dev/null -w '%{http_code} %{time_total}' --max-time "$TIMEOUT" "$url" 2>/dev/null)" || rc=$?
     read -r code secs <<<"${out:-000 0}"
-    ms="$(awk -v s="$secs" 'BEGIN { printf "%d", s * 1000 }')"
+    ms="$(awk -v s="$secs" 'BEGIN { printf "%.1f", s * 1000 }')"
     if [[ $rc -ne 0 || "$code" == 000 ]]; then
       http="FAIL(no answer,curl $rc)"; why="the port is open but does not speak ${proto^^}, or the service hangs"
     elif [[ "$code" -ge 500 ]]; then
       http="FAIL($code,${ms}ms)"; why="the service answers with a server error: check its own dependencies and logs"
-    elif [[ "$ms" -gt "$MAX_MS" ]]; then
+    elif awk -v m="$ms" -v x="$MAX_MS" 'BEGIN { exit !(m > x) }'; then
       http="FAIL($code,${ms}ms)"; why="the answer took ${ms} ms, more than ${MAX_MS} ms"
     else
       http="PASS($code,${ms}ms)"

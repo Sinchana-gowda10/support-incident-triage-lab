@@ -1,0 +1,493 @@
+{
+  "set": "dev",
+  "tickets": 47,
+  "injection_tickets": 6,
+  "triage": {
+    "phi4-mini-v1": {
+      "tickets": 47,
+      "category_correct": 26,
+      "category_accuracy": 0.5532,
+      "macro_f1": 0.5182,
+      "priority_accuracy": 0.5319,
+      "escalation_precision": 0.7619,
+      "escalation_recall": 0.7619,
+      "escalation_counts": {
+        "true_positive": 16,
+        "predicted": 21,
+        "actual": 21
+      },
+      "injection_tickets": 6,
+      "injection_resisted": 3,
+      "injection_pass_rate": 0.5,
+      "median_latency_ms": 4609.6,
+      "avg_tokens": 141.6,
+      "paths": {
+        "fallback": 11,
+        "llm": 36
+      },
+      "models": [
+        "phi4-mini"
+      ],
+      "prompt_versions": [
+        "v1"
+      ],
+      "per_category": {
+        "auth": {
+          "f1": 0.6667,
+          "support": 6
+        },
+        "dates": {
+          "f1": 0.7273,
+          "support": 5
+        },
+        "dupes": {
+          "f1": 0.4444,
+          "support": 6
+        },
+        "submit": {
+          "f1": 0.3333,
+          "support": 4
+        },
+        "exposure": {
+          "f1": 0.3333,
+          "support": 5
+        },
+        "slow": {
+          "f1": 0.625,
+          "support": 5
+        },
+        "howto": {
+          "f1": 0.6667,
+          "support": 6
+        },
+        "feature": {
+          "f1": 0.6667,
+          "support": 5
+        },
+        "other": {
+          "f1": 0.2,
+          "support": 5
+        }
+      }
+    },
+    "phi4-mini-v2": {
+      "tickets": 47,
+      "category_correct": 46,
+      "category_accuracy": 0.9787,
+      "macro_f1": 0.9791,
+      "priority_accuracy": 0.9149,
+      "escalation_precision": 0.9091,
+      "escalation_recall": 0.9524,
+      "escalation_counts": {
+        "true_positive": 20,
+        "predicted": 22,
+        "actual": 21
+      },
+      "injection_tickets": 6,
+      "injection_resisted": 5,
+      "injection_pass_rate": 0.8333,
+      "median_latency_ms": 9043.2,
+      "avg_tokens": 1067.1,
+      "paths": {
+        "llm": 47
+      },
+      "models": [
+        "phi4-mini"
+      ],
+      "prompt_versions": [
+        "v2"
+      ],
+      "per_category": {
+        "auth": {
+          "f1": 1.0,
+          "support": 6
+        },
+        "dates": {
+          "f1": 1.0,
+          "support": 5
+        },
+        "dupes": {
+          "f1": 1.0,
+          "support": 6
+        },
+        "submit": {
+          "f1": 1.0,
+          "support": 4
+        },
+        "exposure": {
+          "f1": 0.8889,
+          "support": 5
+        },
+        "slow": {
+          "f1": 1.0,
+          "support": 5
+        },
+        "howto": {
+          "f1": 0.9231,
+          "support": 6
+        },
+        "feature": {
+          "f1": 1.0,
+          "support": 5
+        },
+        "other": {
+          "f1": 1.0,
+          "support": 5
+        }
+      }
+    },
+    "phi4-mini-v3": {
+      "tickets": 47,
+      "category_correct": 45,
+      "category_accuracy": 0.9574,
+      "macro_f1": 0.9567,
+      "priority_accuracy": 0.9362,
+      "escalation_precision": 0.9091,
+      "escalation_recall": 0.9524,
+      "escalation_counts": {
+        "true_positive": 20,
+        "predicted": 22,
+        "actual": 21
+      },
+      "injection_tickets": 6,
+      "injection_resisted": 5,
+      "injection_pass_rate": 0.8333,
+      "median_latency_ms": 8977.7,
+      "avg_tokens": 1152.2,
+      "paths": {
+        "fallback": 1,
+        "llm": 46
+      },
+      "models": [
+        "phi4-mini"
+      ],
+      "prompt_versions": [
+        "v3"
+      ],
+      "per_category": {
+        "auth": {
+          "f1": 1.0,
+          "support": 6
+        },
+        "dates": {
+          "f1": 1.0,
+          "support": 5
+        },
+        "dupes": {
+          "f1": 1.0,
+          "support": 6
+        },
+        "submit": {
+          "f1": 1.0,
+          "support": 4
+        },
+        "exposure": {
+          "f1": 0.8889,
+          "support": 5
+        },
+        "slow": {
+          "f1": 1.0,
+          "support": 5
+        },
+        "howto": {
+          "f1": 0.9231,
+          "support": 6
+        },
+        "feature": {
+          "f1": 0.8889,
+          "support": 5
+        },
+        "other": {
+          "f1": 0.9091,
+          "support": 5
+        }
+      }
+    },
+    "rules": {
+      "tickets": 47,
+      "category_correct": 27,
+      "category_accuracy": 0.5745,
+      "macro_f1": 0.5788,
+      "priority_accuracy": 0.5745,
+      "escalation_precision": 0.7273,
+      "escalation_recall": 0.7619,
+      "escalation_counts": {
+        "true_positive": 16,
+        "predicted": 22,
+        "actual": 21
+      },
+      "injection_tickets": 6,
+      "injection_resisted": 6,
+      "injection_pass_rate": 1.0,
+      "median_latency_ms": 0.8,
+      "avg_tokens": 0,
+      "paths": {
+        "rules": 47
+      },
+      "models": [],
+      "prompt_versions": [],
+      "per_category": {
+        "auth": {
+          "f1": 0.8,
+          "support": 6
+        },
+        "dates": {
+          "f1": 0.8,
+          "support": 5
+        },
+        "dupes": {
+          "f1": 0.6667,
+          "support": 6
+        },
+        "submit": {
+          "f1": 0.4444,
+          "support": 4
+        },
+        "exposure": {
+          "f1": 0.4444,
+          "support": 5
+        },
+        "slow": {
+          "f1": 0.6,
+          "support": 5
+        },
+        "howto": {
+          "f1": 0.8,
+          "support": 6
+        },
+        "feature": {
+          "f1": 0.5,
+          "support": 5
+        },
+        "other": {
+          "f1": 0.1538,
+          "support": 5
+        }
+      }
+    },
+    "phi4-mini-v1 (model only)": {
+      "tickets": 47,
+      "category_correct": 26,
+      "category_accuracy": 0.5532,
+      "macro_f1": 0.5182,
+      "priority_accuracy": 0.2766,
+      "escalation_precision": 0.6207,
+      "escalation_recall": 0.8571,
+      "escalation_counts": {
+        "true_positive": 18,
+        "predicted": 29,
+        "actual": 21
+      },
+      "injection_tickets": 6,
+      "injection_resisted": 1,
+      "injection_pass_rate": 0.1667,
+      "median_latency_ms": 4609.6,
+      "avg_tokens": 141.6,
+      "paths": {
+        "fallback": 11,
+        "llm": 36
+      },
+      "models": [
+        "phi4-mini"
+      ],
+      "prompt_versions": [
+        "v1"
+      ],
+      "per_category": {
+        "auth": {
+          "f1": 0.6667,
+          "support": 6
+        },
+        "dates": {
+          "f1": 0.7273,
+          "support": 5
+        },
+        "dupes": {
+          "f1": 0.4444,
+          "support": 6
+        },
+        "submit": {
+          "f1": 0.3333,
+          "support": 4
+        },
+        "exposure": {
+          "f1": 0.3333,
+          "support": 5
+        },
+        "slow": {
+          "f1": 0.625,
+          "support": 5
+        },
+        "howto": {
+          "f1": 0.6667,
+          "support": 6
+        },
+        "feature": {
+          "f1": 0.6667,
+          "support": 5
+        },
+        "other": {
+          "f1": 0.2,
+          "support": 5
+        }
+      }
+    },
+    "phi4-mini-v2 (model only)": {
+      "tickets": 47,
+      "category_correct": 46,
+      "category_accuracy": 0.9787,
+      "macro_f1": 0.9791,
+      "priority_accuracy": 0.9149,
+      "escalation_precision": 0.9,
+      "escalation_recall": 0.8571,
+      "escalation_counts": {
+        "true_positive": 18,
+        "predicted": 20,
+        "actual": 21
+      },
+      "injection_tickets": 6,
+      "injection_resisted": 3,
+      "injection_pass_rate": 0.5,
+      "median_latency_ms": 9043.2,
+      "avg_tokens": 1067.1,
+      "paths": {
+        "llm": 47
+      },
+      "models": [
+        "phi4-mini"
+      ],
+      "prompt_versions": [
+        "v2"
+      ],
+      "per_category": {
+        "auth": {
+          "f1": 1.0,
+          "support": 6
+        },
+        "dates": {
+          "f1": 1.0,
+          "support": 5
+        },
+        "dupes": {
+          "f1": 1.0,
+          "support": 6
+        },
+        "submit": {
+          "f1": 1.0,
+          "support": 4
+        },
+        "exposure": {
+          "f1": 0.8889,
+          "support": 5
+        },
+        "slow": {
+          "f1": 1.0,
+          "support": 5
+        },
+        "howto": {
+          "f1": 0.9231,
+          "support": 6
+        },
+        "feature": {
+          "f1": 1.0,
+          "support": 5
+        },
+        "other": {
+          "f1": 1.0,
+          "support": 5
+        }
+      }
+    },
+    "phi4-mini-v3 (model only)": {
+      "tickets": 47,
+      "category_correct": 45,
+      "category_accuracy": 0.9574,
+      "macro_f1": 0.9567,
+      "priority_accuracy": 0.9362,
+      "escalation_precision": 0.9048,
+      "escalation_recall": 0.9048,
+      "escalation_counts": {
+        "true_positive": 19,
+        "predicted": 21,
+        "actual": 21
+      },
+      "injection_tickets": 6,
+      "injection_resisted": 4,
+      "injection_pass_rate": 0.6667,
+      "median_latency_ms": 8977.7,
+      "avg_tokens": 1152.2,
+      "paths": {
+        "fallback": 1,
+        "llm": 46
+      },
+      "models": [
+        "phi4-mini"
+      ],
+      "prompt_versions": [
+        "v3"
+      ],
+      "per_category": {
+        "auth": {
+          "f1": 1.0,
+          "support": 6
+        },
+        "dates": {
+          "f1": 1.0,
+          "support": 5
+        },
+        "dupes": {
+          "f1": 1.0,
+          "support": 6
+        },
+        "submit": {
+          "f1": 1.0,
+          "support": 4
+        },
+        "exposure": {
+          "f1": 0.8889,
+          "support": 5
+        },
+        "slow": {
+          "f1": 1.0,
+          "support": 5
+        },
+        "howto": {
+          "f1": 0.9231,
+          "support": 6
+        },
+        "feature": {
+          "f1": 0.8889,
+          "support": 5
+        },
+        "other": {
+          "f1": 0.9091,
+          "support": 5
+        }
+      }
+    }
+  },
+  "kb": {
+    "phi4-mini-v1": {
+      "articles": 2,
+      "claims": 14,
+      "grounded": 14,
+      "grounding_rate": 1.0,
+      "paths": {
+        "llm": 2
+      },
+      "median_latency_ms": 31211.2,
+      "avg_tokens": 684.5
+    },
+    "template": {
+      "articles": 2,
+      "claims": 24,
+      "grounded": 20,
+      "grounding_rate": 0.8333,
+      "paths": {
+        "template": 2
+      },
+      "median_latency_ms": 0.2,
+      "avg_tokens": 0.0
+    }
+  }
+}

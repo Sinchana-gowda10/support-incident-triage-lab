@@ -53,6 +53,10 @@ resource "aws_cloudwatch_metric_alarm" "count" {
   threshold           = local.rules[each.key].threshold
   comparison_operator = "GreaterThanOrEqualToThreshold"
   treat_missing_data  = "notBreaching"
+
+  lifecycle {
+    ignore_changes = [tags, tags_all] # LocalStack does not store alarm tags, so every plan would show drift
+  }
 }
 
 resource "aws_cloudwatch_metric_alarm" "latency_p95" {
@@ -66,6 +70,10 @@ resource "aws_cloudwatch_metric_alarm" "latency_p95" {
   threshold           = local.rules["api-p95-latency-high"].threshold
   comparison_operator = "GreaterThanThreshold"
   treat_missing_data  = "notBreaching"
+
+  lifecycle {
+    ignore_changes = [tags, tags_all] # LocalStack does not store alarm tags, so every plan would show drift
+  }
 }
 
 resource "aws_cloudwatch_metric_alarm" "data_stale" {
@@ -79,4 +87,8 @@ resource "aws_cloudwatch_metric_alarm" "data_stale" {
   threshold           = local.rules["data-stale"].threshold
   comparison_operator = "GreaterThanThreshold"
   treat_missing_data  = "breaching"
+
+  lifecycle {
+    ignore_changes = [tags, tags_all]
+  }
 }

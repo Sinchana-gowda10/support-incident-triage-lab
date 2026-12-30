@@ -17,7 +17,7 @@ on:
         default: '["phi4-mini"]'
       prompts:
         description: "JSON list of triage prompt versions"
-        default: '["v3"]'
+        default: '["v2"]'
       shards:
         description: "JSON list of shards (index/total)"
         default: '["0/2","1/2"]'

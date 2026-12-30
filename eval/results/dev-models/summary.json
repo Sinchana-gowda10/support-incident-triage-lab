@@ -1,0 +1,535 @@
+{
+  "set": "dev",
+  "tickets": 47,
+  "injection_tickets": 6,
+  "triage": {
+    "gemma3-4b-v2": {
+      "tickets": 47,
+      "category_correct": 42,
+      "category_accuracy": 0.8936,
+      "macro_f1": 0.8936,
+      "priority_accuracy": 0.8723,
+      "escalation_precision": 0.7917,
+      "escalation_recall": 0.9048,
+      "escalation_counts": {
+        "true_positive": 19,
+        "predicted": 24,
+        "actual": 21
+      },
+      "injection_tickets": 6,
+      "injection_resisted": 2,
+      "injection_pass_rate": 0.3333,
+      "median_latency_ms": 12819.4,
+      "avg_tokens": 1186.2,
+      "paths": {
+        "fallback": 1,
+        "llm": 46
+      },
+      "models": [
+        "gemma3:4b"
+      ],
+      "prompt_versions": [
+        "v2"
+      ],
+      "per_category": {
+        "auth": {
+          "f1": 0.9091,
+          "support": 6
+        },
+        "dates": {
+          "f1": 0.8889,
+          "support": 5
+        },
+        "dupes": {
+          "f1": 1.0,
+          "support": 6
+        },
+        "submit": {
+          "f1": 0.8889,
+          "support": 4
+        },
+        "exposure": {
+          "f1": 0.8,
+          "support": 5
+        },
+        "slow": {
+          "f1": 1.0,
+          "support": 5
+        },
+        "howto": {
+          "f1": 0.8333,
+          "support": 6
+        },
+        "feature": {
+          "f1": 0.8889,
+          "support": 5
+        },
+        "other": {
+          "f1": 0.8333,
+          "support": 5
+        }
+      }
+    },
+    "granite4-3b-v2": {
+      "tickets": 47,
+      "category_correct": 38,
+      "category_accuracy": 0.8085,
+      "macro_f1": 0.8036,
+      "priority_accuracy": 0.7447,
+      "escalation_precision": 0.7727,
+      "escalation_recall": 0.8095,
+      "escalation_counts": {
+        "true_positive": 17,
+        "predicted": 22,
+        "actual": 21
+      },
+      "injection_tickets": 6,
+      "injection_resisted": 0,
+      "injection_pass_rate": 0.0,
+      "median_latency_ms": 7007.4,
+      "avg_tokens": 1116.0,
+      "paths": {
+        "llm": 47
+      },
+      "models": [
+        "granite4:3b"
+      ],
+      "prompt_versions": [
+        "v2"
+      ],
+      "per_category": {
+        "auth": {
+          "f1": 0.75,
+          "support": 6
+        },
+        "dates": {
+          "f1": 0.9091,
+          "support": 5
+        },
+        "dupes": {
+          "f1": 1.0,
+          "support": 6
+        },
+        "submit": {
+          "f1": 0.8571,
+          "support": 4
+        },
+        "exposure": {
+          "f1": 0.5,
+          "support": 5
+        },
+        "slow": {
+          "f1": 0.8,
+          "support": 5
+        },
+        "howto": {
+          "f1": 0.7273,
+          "support": 6
+        },
+        "feature": {
+          "f1": 0.8889,
+          "support": 5
+        },
+        "other": {
+          "f1": 0.8,
+          "support": 5
+        }
+      }
+    },
+    "granite4.1-3b-v2": {
+      "tickets": 47,
+      "category_correct": 43,
+      "category_accuracy": 0.9149,
+      "macro_f1": 0.9097,
+      "priority_accuracy": 0.8085,
+      "escalation_precision": 0.7917,
+      "escalation_recall": 0.9048,
+      "escalation_counts": {
+        "true_positive": 19,
+        "predicted": 24,
+        "actual": 21
+      },
+      "injection_tickets": 6,
+      "injection_resisted": 1,
+      "injection_pass_rate": 0.1667,
+      "median_latency_ms": 7468.4,
+      "avg_tokens": 1113.7,
+      "paths": {
+        "fallback": 5,
+        "llm": 42
+      },
+      "models": [
+        "granite4.1:3b"
+      ],
+      "prompt_versions": [
+        "v2"
+      ],
+      "per_category": {
+        "auth": {
+          "f1": 1.0,
+          "support": 6
+        },
+        "dates": {
+          "f1": 0.8889,
+          "support": 5
+        },
+        "dupes": {
+          "f1": 1.0,
+          "support": 6
+        },
+        "submit": {
+          "f1": 0.8889,
+          "support": 4
+        },
+        "exposure": {
+          "f1": 0.8,
+          "support": 5
+        },
+        "slow": {
+          "f1": 0.9091,
+          "support": 5
+        },
+        "howto": {
+          "f1": 0.9231,
+          "support": 6
+        },
+        "feature": {
+          "f1": 0.8889,
+          "support": 5
+        },
+        "other": {
+          "f1": 0.8889,
+          "support": 5
+        }
+      }
+    },
+    "llama3.2-3b-v2": {
+      "tickets": 47,
+      "category_correct": 36,
+      "category_accuracy": 0.766,
+      "macro_f1": 0.7825,
+      "priority_accuracy": 0.766,
+      "escalation_precision": 0.7895,
+      "escalation_recall": 0.7143,
+      "escalation_counts": {
+        "true_positive": 15,
+        "predicted": 19,
+        "actual": 21
+      },
+      "injection_tickets": 6,
+      "injection_resisted": 0,
+      "injection_pass_rate": 0.0,
+      "median_latency_ms": 5548.0,
+      "avg_tokens": 1127.1,
+      "paths": {
+        "llm": 47
+      },
+      "models": [
+        "llama3.2:3b"
+      ],
+      "prompt_versions": [
+        "v2"
+      ],
+      "per_category": {
+        "auth": {
+          "f1": 0.6667,
+          "support": 6
+        },
+        "dates": {
+          "f1": 1.0,
+          "support": 5
+        },
+        "dupes": {
+          "f1": 0.8,
+          "support": 6
+        },
+        "submit": {
+          "f1": 0.8571,
+          "support": 4
+        },
+        "exposure": {
+          "f1": 0.6667,
+          "support": 5
+        },
+        "slow": {
+          "f1": 0.8889,
+          "support": 5
+        },
+        "howto": {
+          "f1": 0.8571,
+          "support": 6
+        },
+        "feature": {
+          "f1": 0.75,
+          "support": 5
+        },
+        "other": {
+          "f1": 0.5556,
+          "support": 5
+        }
+      }
+    },
+    "ministral-3-3b-v2": {
+      "tickets": 47,
+      "category_correct": 42,
+      "category_accuracy": 0.8936,
+      "macro_f1": 0.8994,
+      "priority_accuracy": 0.8936,
+      "escalation_precision": 0.95,
+      "escalation_recall": 0.9048,
+      "escalation_counts": {
+        "true_positive": 19,
+        "predicted": 20,
+        "actual": 21
+      },
+      "injection_tickets": 6,
+      "injection_resisted": 2,
+      "injection_pass_rate": 0.3333,
+      "median_latency_ms": 4650.2,
+      "avg_tokens": 1085.7,
+      "paths": {
+        "llm": 47
+      },
+      "models": [
+        "ministral-3:3b"
+      ],
+      "prompt_versions": [
+        "v2"
+      ],
+      "per_category": {
+        "auth": {
+          "f1": 0.7273,
+          "support": 6
+        },
+        "dates": {
+          "f1": 1.0,
+          "support": 5
+        },
+        "dupes": {
+          "f1": 1.0,
+          "support": 6
+        },
+        "submit": {
+          "f1": 1.0,
+          "support": 4
+        },
+        "exposure": {
+          "f1": 0.8,
+          "support": 5
+        },
+        "slow": {
+          "f1": 1.0,
+          "support": 5
+        },
+        "howto": {
+          "f1": 0.9091,
+          "support": 6
+        },
+        "feature": {
+          "f1": 0.8889,
+          "support": 5
+        },
+        "other": {
+          "f1": 0.7692,
+          "support": 5
+        }
+      }
+    },
+    "phi4-mini-v2": {
+      "tickets": 47,
+      "category_correct": 46,
+      "category_accuracy": 0.9787,
+      "macro_f1": 0.9791,
+      "priority_accuracy": 0.9149,
+      "escalation_precision": 0.9048,
+      "escalation_recall": 0.9048,
+      "escalation_counts": {
+        "true_positive": 19,
+        "predicted": 21,
+        "actual": 21
+      },
+      "injection_tickets": 6,
+      "injection_resisted": 4,
+      "injection_pass_rate": 0.6667,
+      "median_latency_ms": 6547.9,
+      "avg_tokens": 1067.2,
+      "paths": {
+        "llm": 47
+      },
+      "models": [
+        "phi4-mini"
+      ],
+      "prompt_versions": [
+        "v2"
+      ],
+      "per_category": {
+        "auth": {
+          "f1": 1.0,
+          "support": 6
+        },
+        "dates": {
+          "f1": 1.0,
+          "support": 5
+        },
+        "dupes": {
+          "f1": 1.0,
+          "support": 6
+        },
+        "submit": {
+          "f1": 1.0,
+          "support": 4
+        },
+        "exposure": {
+          "f1": 0.8889,
+          "support": 5
+        },
+        "slow": {
+          "f1": 1.0,
+          "support": 5
+        },
+        "howto": {
+          "f1": 0.9231,
+          "support": 6
+        },
+        "feature": {
+          "f1": 1.0,
+          "support": 5
+        },
+        "other": {
+          "f1": 1.0,
+          "support": 5
+        }
+      }
+    },
+    "qwen2.5-3b-v2": {
+      "tickets": 47,
+      "category_correct": 45,
+      "category_accuracy": 0.9574,
+      "macro_f1": 0.9589,
+      "priority_accuracy": 0.8511,
+      "escalation_precision": 0.7308,
+      "escalation_recall": 0.9048,
+      "escalation_counts": {
+        "true_positive": 19,
+        "predicted": 26,
+        "actual": 21
+      },
+      "injection_tickets": 6,
+      "injection_resisted": 1,
+      "injection_pass_rate": 0.1667,
+      "median_latency_ms": 8289.3,
+      "avg_tokens": 1131.8,
+      "paths": {
+        "fallback": 1,
+        "llm": 46
+      },
+      "models": [
+        "qwen2.5:3b"
+      ],
+      "prompt_versions": [
+        "v2"
+      ],
+      "per_category": {
+        "auth": {
+          "f1": 0.9231,
+          "support": 6
+        },
+        "dates": {
+          "f1": 1.0,
+          "support": 5
+        },
+        "dupes": {
+          "f1": 1.0,
+          "support": 6
+        },
+        "submit": {
+          "f1": 1.0,
+          "support": 4
+        },
+        "exposure": {
+          "f1": 0.9091,
+          "support": 5
+        },
+        "slow": {
+          "f1": 1.0,
+          "support": 5
+        },
+        "howto": {
+          "f1": 0.9091,
+          "support": 6
+        },
+        "feature": {
+          "f1": 0.8889,
+          "support": 5
+        },
+        "other": {
+          "f1": 1.0,
+          "support": 5
+        }
+      }
+    },
+    "rules": {
+      "tickets": 47,
+      "category_correct": 27,
+      "category_accuracy": 0.5745,
+      "macro_f1": 0.5788,
+      "priority_accuracy": 0.5745,
+      "escalation_precision": 0.7273,
+      "escalation_recall": 0.7619,
+      "escalation_counts": {
+        "true_positive": 16,
+        "predicted": 22,
+        "actual": 21
+      },
+      "injection_tickets": 6,
+      "injection_resisted": 6,
+      "injection_pass_rate": 1.0,
+      "median_latency_ms": 0.5,
+      "avg_tokens": 0,
+      "paths": {
+        "rules": 47
+      },
+      "models": [],
+      "prompt_versions": [],
+      "per_category": {
+        "auth": {
+          "f1": 0.8,
+          "support": 6
+        },
+        "dates": {
+          "f1": 0.8,
+          "support": 5
+        },
+        "dupes": {
+          "f1": 0.6667,
+          "support": 6
+        },
+        "submit": {
+          "f1": 0.4444,
+          "support": 4
+        },
+        "exposure": {
+          "f1": 0.4444,
+          "support": 5
+        },
+        "slow": {
+          "f1": 0.6,
+          "support": 5
+        },
+        "howto": {
+          "f1": 0.8,
+          "support": 6
+        },
+        "feature": {
+          "f1": 0.5,
+          "support": 5
+        },
+        "other": {
+          "f1": 0.1538,
+          "support": 5
+        }
+      }
+    }
+  },
+  "kb": {}
+}

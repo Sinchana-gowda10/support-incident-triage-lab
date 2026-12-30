@@ -21,3 +21,6 @@ Choices made while building v3.0.0, one line of reasoning each.
 | 15 | newman, SFTP and all six drills also run inside pytest (tests/test_lab_end_to_end.py). | These modules had 0% coverage although they are the core of the lab; the drills assert their real validation result. |
 | 16 | shellcheck runs in CI only. | Windows Application Control blocks the binary on the build PC. |
 | 17 | `defaults.run.shell: bash` in the workflows. | Without it a failing `pytest` or `newman` in front of `| tee` does not fail the step. |
+| 18 | Triage prompt v2 is active, not v3. | Selection rule: highest dev macro-F1 after the policy step (v2 0.979, v3 0.957; one ticket apart), same injection pass rate, fewer tokens. Only v2 was run on the test set. |
+| 19 | CI runs pytest in three parallel shards and fails below 75% coverage. | The end-to-end drills would otherwise double the job time. |
+| 20 | The production approval is left to the repository owner. | The gate exists so that a person decides; approving it by script would record a human approval that did not happen. |

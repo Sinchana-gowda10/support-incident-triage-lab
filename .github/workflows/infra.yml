@@ -54,6 +54,8 @@ jobs:
         run: terraform -chdir=infra fmt -check -diff -recursive
       - name: terraform init
         run: terraform -chdir=infra init -input=false
+      - name: provider lock file covers Linux and Windows
+        run: terraform -chdir=infra providers lock -platform=linux_amd64 -platform=windows_amd64 > /dev/null
       - name: terraform validate
         run: terraform -chdir=infra validate
       - name: wait for LocalStack
@@ -81,12 +83,13 @@ jobs:
         if: always()
         run: |
           { echo "### Terraform on LocalStack"; echo '```'
-            grep -hE '^(Plan:|Apply complete|Destroy complete|check=|probe:)' plan.txt apply.txt smoke.txt probe.txt destroy.txt
+            grep -hE '^(Plan:|Apply complete|Destroy complete|check=|probe:)' plan.txt apply.txt smoke.txt probe.txt destroy.txt || true
             echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: terraform-results
+          include-hidden-files: true
           path: |
             plan.txt
             apply.txt

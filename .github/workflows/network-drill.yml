@@ -43,7 +43,8 @@ jobs:
         run: |
           docker compose cp api:/app/logs/. run-logs
           bash scripts/oncall/log_triage.sh run-logs/api_faulted.jsonl | tee out/log_triage_faulted.txt || true
-          { docker compose logs --no-color --no-log-prefix api | grep -oE 'Could not connect to the endpoint URL: .*|EndpointConnectionError.*' | sort | uniq -c | head -5; } | tee out/api_errors.txt || true
+          python3 -c "import json; [print(r['route'], r['status'], r['error_code'], '|', r.get('error_detail')) for r in map(json.loads, open('run-logs/api_faulted.jsonl')) if r['status'] >= 500]" \
+            | tee out/request_log_errors.txt
           echo '$ netcheck.sh --stack' > out/netcheck_faulted.txt
           docker compose run --rm -T netcheck --stack | tee -a out/netcheck_faulted.txt
           url=$(docker compose exec -T api printenv AWS_ENDPOINT_URL | tr -d '\r')

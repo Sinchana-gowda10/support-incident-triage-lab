@@ -23,6 +23,8 @@ evidence/**/tmp/
 .coverage
 coverage.xml
 pytest-junit.xml
+junit-*.xml
+coverage-*.db
 
 # Terraform state and plugins (the state describes a throwaway emulator)
 infra/.terraform/
